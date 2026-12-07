@@ -1,0 +1,64 @@
+import type { AssetStore } from '../assets/store';
+import { CAMERA } from '../config/camera';
+import { BULLET, enemyDef } from '../config/enemies';
+import { LANES } from '../config/lanes';
+import { obstacleDef } from '../config/obstacles';
+import { SIMULATION } from '../config/simulation';
+import type { GameState } from '../core/state';
+import { laneToWorld, type Viewport } from '../world/projection';
+import { animationFrame, drawBillboard, drawShadow } from './billboard';
+import type { DrawList } from './draw-list';
+
+/** One thing to draw this frame. The array is reused: no allocation during a run. */
+interface Item { type: 0 | 1 | 2; index: number; rel: number }
+const items: Item[] = [];
+let count = 0;
+const farToNear = (a: Item, b: Item): number => b.rel - a.rel;
+
+function add(type: Item['type'], index: number, rel: number): void {
+  let item = items[count];
+  if (!item) items.push((item = { type, index, rel }));
+  item.type = type;
+  item.index = index;
+  item.rel = rel;
+  count += 1;
+}
+
+function drawItem(list: DrawList, view: Viewport, store: AssetStore, state: GameState, item: Item): void {
+  const time = state.tick * SIMULATION.step;
+  const z = item.rel;
+  if (item.type === 0) {
+    const o = state.obstacles[item.index]!;
+    const d = obstacleDef(o.kind);
+    const x = laneToWorld(o.lane);
+    drawShadow(list, view, x, z, d.width * LANES.width);
+    drawBillboard(list, view, store, d.sprite, 0, x, 0, z, o.hit ? 0.5 : 1);
+  } else if (item.type === 1) {
+    const e = state.enemies[item.index]!;
+    const d = enemyDef(e.kind);
+    const x = laneToWorld(e.lane);
+    drawShadow(list, view, x, z, d.width * LANES.width * 1.4, d.bottom > 0 ? 0.25 : 0.4);
+    const shooting = d.fireInterval > 0 && e.cooldown > d.fireInterval - 0.15;
+    const animation = d.fireInterval > 0 ? (shooting ? 'shoot' : 'idle') : d.bottom > 0 ? 'fly' : 'run';
+    // Flying enemies are anchored at their centre and bob a little (drawing only).
+    const y = d.bottom > 0 ? (d.bottom + d.top) / 2 + Math.sin(time * 5 + e.lane) * 0.05 : 0;
+    drawBillboard(list, view, store, d.sprite, animationFrame(d.sprite, animation, time + e.lane * 0.2), x, y, z, e.hit ? 0.35 : 1);
+  } else {
+    const b = state.bullets[item.index]!;
+    drawBillboard(list, view, store, BULLET.sprite, animationFrame(BULLET.sprite, 'fly', time),
+      laneToWorld(b.lane), (BULLET.bottom + BULLET.top) / 2, z);
+  }
+}
+
+/** Obstacles, enemies and shots in depth order. `front` = those nearer than the player. */
+export function drawEntities(list: DrawList, view: Viewport, store: AssetStore, state: GameState, front: boolean): void {
+  count = 0;
+  const visible = (rel: number): boolean => rel > CAMERA.nearDepth && rel < CAMERA.farDepth && (rel < 0) === front;
+  state.obstacles.forEach((o, i) => { if (o.active && visible(o.z - state.distance)) add(0, i, o.z - state.distance); });
+  state.enemies.forEach((e, i) => { if (e.active && visible(e.z - state.distance)) add(1, i, e.z - state.distance); });
+  state.bullets.forEach((b, i) => { if (b.active && visible(b.z - state.distance)) add(2, i, b.z - state.distance); });
+  // Unused entries sink to the end of the sort.
+  for (let i = count; i < items.length; i += 1) items[i]!.rel = -1e9;
+  items.sort(farToNear);
+  for (let i = 0; i < count; i += 1) drawItem(list, view, store, state, items[i]!);
+}

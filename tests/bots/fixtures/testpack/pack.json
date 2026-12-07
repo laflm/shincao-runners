@@ -1,0 +1,17 @@
+{
+  "format": "genesis-pack",
+  "version": 1,
+  "game": "shin-cao-runners",
+  "palette": {
+    "sky": "#00ff00",
+    "bogus": "#123456"
+  },
+  "sprites": {
+    "obstacle.barrier": {
+      "file": "barrier.png"
+    },
+    "enemy.unknown": {
+      "file": "x.png"
+    }
+  }
+}

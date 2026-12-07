@@ -1,0 +1,23 @@
+{
+  "name": "shin-cao-runners",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "bots": "npm run build && node tests/bots/run-bots.mjs dist",
+    "genesis": "npm run build && node tools/export-genesis.mjs dist"
+  },
+  "dependencies": {
+    "pixi.js": "^8.6.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "typescript": "^6.0.3",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}

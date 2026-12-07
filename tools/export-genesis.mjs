@@ -1,0 +1,28 @@
+// Writes the GENESIS Engine files from the built game:
+//   genesis/adapter.json              what GENESIS Engine can edit (keys, frames, anchors, animations, palette)
+//   genesis/default-pack/pack.json    complete pack listing every sprite
+//   genesis/default-pack/*.png        placeholders at the exact frame sizes (templates to redraw)
+// Usage: npm run genesis   (or: node tools/export-genesis.mjs <build folder>)
+import { createRequire } from 'node:module';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { startServer } from './static-server.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? 'playwright');
+const { server, url } = await startServer(process.argv[2] ?? 'dist');
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.goto(`${url}/?bot=1&pack=none&obstacles=0`);
+await page.waitForFunction(() => window.__shincao);
+const { adapter, manifest, files } = await page.evaluate(() => window.__shincao.genesisExport());
+await browser.close();
+server.close();
+
+await rm('genesis/default-pack', { recursive: true, force: true });
+await mkdir('genesis/default-pack', { recursive: true });
+await writeFile('genesis/adapter.json', `${JSON.stringify(adapter, null, 2)}\n`);
+await writeFile('genesis/default-pack/pack.json', `${JSON.stringify(manifest, null, 2)}\n`);
+for (const [name, dataUrl] of Object.entries(files)) {
+  await writeFile(`genesis/default-pack/${name}`, Buffer.from(dataUrl.split(',')[1], 'base64'));
+}
+console.log(`genesis/: adapter.json + ${Object.keys(files).length} PNG templates`);

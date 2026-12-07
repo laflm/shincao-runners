@@ -1,0 +1,121 @@
+import type { AssetStore } from '../assets/store';
+import { PURSUIT } from '../config/pursuit';
+import { RENDER } from '../config/render';
+import { THEME } from '../config/theme';
+import { pursuitLevel } from '../core/pursuit';
+import type { Phase } from '../core/session';
+import { LOCALES, translate, type Locale } from '../i18n';
+import { onPress } from './press-button';
+
+export interface HudCallbacks {
+  onTogglePause(): void;
+  onLocale(locale: Locale): void;
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement) {
+  const node = document.createElement(tag);
+  node.className = className;
+  parent.appendChild(node);
+  return node;
+}
+
+/** HTML overlay: distance, pause button, start and pause screens. */
+export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: AssetStore) {
+  root.style.fontFamily = THEME.fontStack;
+  const top = element('div', 'hud-top', root);
+  const left = element('div', '', top);
+  const distance = element('div', 'hud-distance', left);
+  const debug = element('div', 'hud-debug', left);
+  debug.hidden = !RENDER.showDebug;
+  // Pursuit gauge: icon (sprite ui.pursuit_icon) and bar with threshold marks.
+  const gauge = element('div', 'gauge', top);
+  const icon = element('canvas', 'gauge-icon', gauge);
+  const iconAsset = store.get('ui.pursuit_icon');
+  icon.width = iconAsset.frameWidth;
+  icon.height = iconAsset.frameHeight;
+  icon.getContext('2d')?.drawImage(iconAsset.image, 0, 0, iconAsset.frameWidth, iconAsset.frameHeight, 0, 0, icon.width, icon.height);
+  const gaugeBody = element('div', 'gauge-body', gauge);
+  const gaugeLabel = element('div', 'gauge-label', gaugeBody);
+  const bar = element('div', 'gauge-bar', gaugeBody);
+  const fill = element('div', 'gauge-fill', bar);
+  for (const mark of [PURSUIT.warning, PURSUIT.danger]) element('div', 'gauge-mark', bar).style.left = `${(mark / PURSUIT.max) * 100}%`;
+  const pauseButton = element('button', 'hud-pause', top);
+  pauseButton.textContent = '❚❚';
+
+  const ready = element('div', 'panel ready', root);
+  element('h1', '', ready).textContent = THEME.title;
+  const start = element('div', 'main', ready);
+  const help = element('p', '', ready);
+  const keys = element('p', '', ready);
+  const languages = element('div', 'languages', ready);
+
+  const over = element('div', 'panel over', root);
+  const overTitle = element('h1', '', over);
+  overTitle.className = 'caught';
+  const result = element('p', 'result', over);
+  const retry = element('div', 'main', over);
+
+  const paused = element('div', 'panel paused', root);
+  const pausedTitle = element('h1', '', paused);
+  const resume = element('button', 'resume', paused);
+
+  onPress(pauseButton, callbacks.onTogglePause);
+  onPress(resume, callbacks.onTogglePause);
+  const languageButtons = (Object.keys(LOCALES) as Locale[]).map((locale) => {
+    const button = element('button', '', languages);
+    button.textContent = locale;
+    button.dataset['locale'] = locale;
+    onPress(button, () => callbacks.onLocale(locale));
+    return button;
+  });
+
+  let locale: Locale = 'en';
+  let shownDistance = -1;
+  let shownPhase: Phase | null = null;
+
+  return {
+    setLocale(next: Locale) {
+      locale = next;
+      shownDistance = -1;
+      document.documentElement.lang = next;
+      start.textContent = translate(next, 'start');
+      help.textContent = translate(next, 'help');
+      keys.textContent = translate(next, 'keys');
+      pausedTitle.textContent = translate(next, 'paused');
+      overTitle.textContent = translate(next, 'caught');
+      gaugeLabel.textContent = translate(next, 'pursuit');
+      retry.textContent = translate(next, 'retry');
+      shownPhase = null;
+      resume.textContent = translate(next, 'resume');
+      pauseButton.setAttribute('aria-label', translate(next, 'pause'));
+      for (const b of languageButtons) b.setAttribute('aria-pressed', String(b.dataset['locale'] === next));
+    },
+    setPhase(phase: Phase, distanceNow: number) {
+      if (phase === shownPhase) return;
+      shownPhase = phase;
+      if (phase === 'over') result.textContent = translate(locale, 'result', Math.floor(distanceNow));
+      over.hidden = phase !== 'over';
+      ready.hidden = phase !== 'ready';
+      paused.hidden = phase !== 'paused';
+      pauseButton.hidden = phase !== 'running';
+    },
+    setDistance(value: number) {
+      const rounded = Math.floor(value);
+      if (rounded === shownDistance) return;
+      shownDistance = rounded;
+      distance.textContent = translate(locale, 'distance', rounded);
+    },
+    setGauge(value: number) {
+      const percent = Math.round((Math.min(value, PURSUIT.max) / PURSUIT.max) * 1000) / 10;
+      if (fill.dataset['value'] === String(percent)) return;
+      fill.dataset['value'] = String(percent);
+      fill.style.width = `${percent}%`;
+      const level = pursuitLevel(value);
+      gauge.dataset['level'] = level;
+      root.dataset['level'] = level;
+    },
+    setDebug(text: string) {
+      debug.textContent = text;
+    },
+  };
+}

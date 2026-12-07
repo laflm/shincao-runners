@@ -1,0 +1,90 @@
+import { BULLET, enemyDef } from '../config/enemies';
+import { LANES } from '../config/lanes';
+import { obstacleDef, type Avoid } from '../config/obstacles';
+import { PLAYER_HITBOX } from '../config/player';
+import type { GameState } from '../core/state';
+import { isAirborne, isSliding } from '../entities/player';
+import type { MoveAction } from '../input/actions';
+
+/** Test bot only: plays the game from the state. Not used by the game itself. */
+export const AUTOPILOT = {
+  lookAhead: 1.1, // seconds
+  jumpLead: 0.3, // seconds before the threat
+  slideLead: 0.2,
+  /** Do not enter a lane with a block closer than this (seconds)... */
+  enterLead: 0.45,
+  /** ...or with an obstacle to jump or slide closer than this. */
+  enterPassable: 0.15,
+};
+
+interface Threat { rel: number; time: number; length: number; closing: number; avoid: Avoid }
+const found: Threat = { rel: 0, time: 0, length: 0, closing: 1, avoid: 'block' };
+
+/** Nearest threat in a lane, in time to reach it. */
+function nearest(state: GameState, lane: number, blocksOnly: boolean): Threat | null {
+  let best = Infinity;
+  const consider = (z: number, length: number, closing: number, avoid: Avoid, shooter = false): void => {
+    if (blocksOnly && avoid !== 'block') return;
+    const rel = z - state.distance;
+    if (rel + length <= -PLAYER_HITBOX.halfDepth) return;
+    // A gunner in range fills its lane with shots: treat that lane as nearly blocked.
+    const time = shooter ? Math.min(rel / closing, AUTOPILOT.lookAhead / 2) : rel / closing;
+    if (time > AUTOPILOT.lookAhead || time >= best) return;
+    best = time;
+    Object.assign(found, { rel, time, length, closing, avoid });
+  };
+  for (const o of state.obstacles) {
+    if (o.active && !o.hit && o.lane === lane) {
+      const d = obstacleDef(o.kind);
+      consider(o.z, d.length, state.speed, d.avoid);
+    }
+  }
+  for (const e of state.enemies) {
+    if (e.active && !e.hit && e.lane === lane) {
+      const d = enemyDef(e.kind);
+      consider(e.z, d.length, state.speed + d.approachSpeed, d.avoid, d.fireInterval > 0 && e.z - state.distance < d.fireRange);
+    }
+  }
+  for (const b of state.bullets) {
+    if (b.active && b.lane === lane) consider(b.z, BULLET.length, state.speed + BULLET.speed, 'slide');
+  }
+  return best === Infinity ? null : { ...found };
+}
+
+const clearance = (state: GameState, lane: number): number => nearest(state, lane, true)?.time ?? Infinity;
+
+function safeToEnter(state: GameState, lane: number): boolean {
+  if (clearance(state, lane) <= AUTOPILOT.enterLead) return false;
+  const ahead = nearest(state, lane, false);
+  return !ahead || ahead.time > AUTOPILOT.enterPassable;
+}
+
+export function autopilot(state: GameState): MoveAction | null {
+  const p = state.player;
+  // Never change lane while sliding under or jumping over something right now.
+  const here = nearest(state, p.lane, false);
+  const passing = here !== null && (
+    (isSliding(p) && here.avoid === 'slide' && here.time <= p.slide)
+    || (isAirborne(p) && here.avoid === 'jump' && here.rel <= PLAYER_HITBOX.halfDepth + 1));
+  if (p.x === p.lane && !passing) {
+    // Lane with the most time before a block; ties go to the closest lane.
+    let target = p.lane;
+    for (let lane = 0; lane < LANES.count; lane += 1) {
+      const better = clearance(state, lane) - clearance(state, target);
+      if (better > 0.1 || (Math.abs(better) <= 0.1 && Math.abs(lane - p.lane) < Math.abs(target - p.lane))) target = lane;
+    }
+    if (clearance(state, target) <= clearance(state, p.lane) + 0.1) target = p.lane;
+    if (target !== p.lane) {
+      const step = target < p.lane ? -1 : 1;
+      if (safeToEnter(state, p.lane + step)) return step < 0 ? 'left' : 'right';
+    }
+  }
+  const next = nearest(state, p.lane, false);
+  if (!next) return null;
+  if (next.avoid === 'jump' && !isAirborne(p) && next.time <= AUTOPILOT.jumpLead) return 'jump';
+  if (next.avoid === 'slide' && next.time <= AUTOPILOT.slideLead) {
+    const needed = (next.rel + next.length + PLAYER_HITBOX.halfDepth) / next.closing;
+    if (!isSliding(p) || p.slide < needed) return 'slide';
+  }
+  return null;
+}

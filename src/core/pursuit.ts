@@ -1,0 +1,45 @@
+import { PURSUIT } from '../config/pursuit';
+
+export interface PursuitState {
+  gauge: number;
+  /** Seconds during which new hits are ignored. */
+  invulnerable: number;
+  /** Seconds since the last hit. */
+  calm: number;
+  hits: number;
+  /** Sprite key of what hit the player last. */
+  lastHit: string | null;
+}
+
+export type PursuitLevel = 'calm' | 'warning' | 'danger';
+
+export const createPursuit = (): PursuitState => ({ gauge: PURSUIT.start, invulnerable: 0, calm: 0, hits: 0, lastHit: null });
+
+/** Adds a penalty (scaled by PURSUIT.penaltyScale). Returns false if the player was still protected after a previous hit. */
+export function registerHit(p: PursuitState, amount: number, source: string): boolean {
+  if (p.invulnerable > 0) return false;
+  p.gauge = Math.min(PURSUIT.max, p.gauge + amount * PURSUIT.penaltyScale);
+  p.invulnerable = PURSUIT.hitInvulnerable;
+  p.calm = 0;
+  p.hits += 1;
+  p.lastHit = source;
+  return true;
+}
+
+/** Pushes the agents back (enemy hit from afar, bonus). */
+export function pushBack(p: PursuitState, amount: number): void {
+  p.gauge = Math.max(0, p.gauge - amount);
+}
+
+export function updatePursuit(p: PursuitState, dt: number): void {
+  p.invulnerable = Math.max(0, p.invulnerable - dt);
+  p.calm += dt;
+  if (p.calm >= PURSUIT.decayDelay) p.gauge = Math.max(0, p.gauge - PURSUIT.decayPerSecond * dt);
+}
+
+export const isCaught = (p: PursuitState): boolean => p.gauge >= PURSUIT.max;
+
+export function pursuitLevel(gauge: number): PursuitLevel {
+  if (gauge >= PURSUIT.danger) return 'danger';
+  return gauge >= PURSUIT.warning ? 'warning' : 'calm';
+}

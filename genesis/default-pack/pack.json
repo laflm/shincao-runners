@@ -1,0 +1,83 @@
+{
+  "format": "genesis-pack",
+  "version": 1,
+  "game": "shin-cao-runners",
+  "palette": {},
+  "sprites": {
+    "player": {
+      "file": "player.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "obstacle.barrier": {
+      "file": "obstacle_barrier.png",
+      "frameWidth": 160,
+      "frameHeight": 80
+    },
+    "obstacle.cone": {
+      "file": "obstacle_cone.png",
+      "frameWidth": 96,
+      "frameHeight": 80
+    },
+    "obstacle.sign": {
+      "file": "obstacle_sign.png",
+      "frameWidth": 160,
+      "frameHeight": 208
+    },
+    "obstacle.van": {
+      "file": "obstacle_van.png",
+      "frameWidth": 160,
+      "frameHeight": 192
+    },
+    "enemy.agent": {
+      "file": "enemy_agent.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "enemy.pursuer": {
+      "file": "enemy_pursuer.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "enemy.gunner": {
+      "file": "enemy_gunner.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "enemy.drone": {
+      "file": "enemy_drone.png",
+      "frameWidth": 128,
+      "frameHeight": 80
+    },
+    "enemy.shield": {
+      "file": "enemy_shield.png",
+      "frameWidth": 112,
+      "frameHeight": 160
+    },
+    "projectile.bullet": {
+      "file": "projectile_bullet.png",
+      "frameWidth": 32,
+      "frameHeight": 32
+    },
+    "scenery.facade_a": {
+      "file": "scenery_facade_a.png",
+      "frameWidth": 128,
+      "frameHeight": 256
+    },
+    "scenery.facade_b": {
+      "file": "scenery_facade_b.png",
+      "frameWidth": 128,
+      "frameHeight": 256
+    },
+    "background.sky": {
+      "file": "background_sky.png",
+      "frameWidth": 360,
+      "frameHeight": 220
+    },
+    "ui.pursuit_icon": {
+      "file": "ui_pursuit_icon.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    }
+  }
+}
