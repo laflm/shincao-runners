@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA } from '../../src/config/camera';
+import { CAMERA, CAMERA_VIEWS } from '../../src/config/camera';
+import { CHARACTER_SHEET } from '../../src/config/character';
 import { detectLocale, LOCALES, translate } from '../../src/i18n';
 import type { Action } from '../../src/input/actions';
 import { GamepadReader } from '../../src/input/gamepad';
@@ -9,7 +10,7 @@ import { createState } from '../../src/core/state';
 import { createStubStore } from '../../src/assets/store';
 import { DrawList } from '../../src/render/draw-list';
 import { buildScene } from '../../src/render/scene';
-import { fitViewport, project } from '../../src/world/projection';
+import { blendCamera, createCamera, fitViewport, project, unitPixels } from '../../src/world/projection';
 import { createScenery } from '../../src/world/scenery';
 
 describe('keyboard (AZERTY)', () => {
@@ -53,7 +54,7 @@ describe('gamepad', () => {
 });
 
 describe('projection', () => {
-  const view = { width: 720, height: 1280, cameraX: 0 };
+  const view = { width: 720, height: 1280, cameraX: 0, cam: createCamera() };
   const at = (x: number, z: number) => project(view, x, 0, z, { x: 0, y: 0, unit: 0 });
   it('makes far things smaller, higher and closer to the centre', () => {
     const near = at(2, 0);
@@ -61,7 +62,27 @@ describe('projection', () => {
     expect(far.unit).toBeLessThan(near.unit);
     expect(far.y).toBeLessThan(near.y);
     expect(far.x - 360).toBeLessThan(near.x - 360);
-    expect(far.y).toBeGreaterThan(view.height * CAMERA.horizon);
+    expect(far.y).toBeGreaterThan(view.height * view.cam.horizon);
+  });
+  it('run view: the character is at least a third of the screen; drive view: the old wide view', () => {
+    for (const height of [CAMERA.minViewHeight, 1560, CAMERA.maxViewHeight]) {
+      const v = { width: 720, height, cameraX: 0, cam: createCamera() };
+      if (CAMERA.runView === 'main') expect((unitPixels(v) * CHARACTER_SHEET.worldSize[1]) / height).toBeGreaterThanOrEqual(1 / 3);
+      // The camera is lower than in the wide view (flatter road, taller buildings).
+      const camHeight = ((v.cam.playerLine - v.cam.horizon) * height) / unitPixels(v);
+      blendCamera(v.cam, 1);
+      expect(v.cam.horizon).toBe(CAMERA_VIEWS[CAMERA.driveView].horizon);
+      if (CAMERA.runView === 'main' && CAMERA.driveView === 'wide') {
+        const wideHeight = ((v.cam.playerLine - v.cam.horizon) * height) / unitPixels(v);
+        expect(camHeight).toBeLessThan(wideHeight / 2);
+        // Halfway the values are between the two views.
+        blendCamera(v.cam, 0.5);
+        expect(v.cam.focal > CAMERA_VIEWS.main.focal && v.cam.focal < CAMERA_VIEWS.wide.focal).toBe(true);
+      }
+    }
+  });
+  it('every view keeps its nearest drawn depth in front of the camera', () => {
+    for (const v of Object.values(CAMERA_VIEWS)) expect(v.nearDepth).toBeGreaterThan(-v.focal);
   });
   it('keeps a portrait view on every screen', () => {
     for (const [w, h] of [[360, 640], [390, 844], [430, 932], [1920, 1080], [844, 390]] as const) {
@@ -76,7 +97,7 @@ describe('projection', () => {
 describe('scene', () => {
   it('reuses its shapes and does not touch the state', () => {
     const list = new DrawList();
-    const view = { width: 720, height: 1280, cameraX: 0 };
+    const view = { width: 720, height: 1280, cameraX: 0, cam: createCamera() };
     const state = createState(7);
     const buildings = createScenery(7);
     const store = createStubStore();

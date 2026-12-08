@@ -1,7 +1,8 @@
-import { CAMERA } from '../config/camera';
+import { MAX_FAR_DEPTH } from '../config/camera';
 import { ENEMIES, enemyDef, type EnemyKind } from '../config/enemies';
 import { LANES } from '../config/lanes';
 import { OBSTACLES, obstacleDef, type ObstacleKind } from '../config/obstacles';
+import { PACING } from '../config/pacing';
 import { TRACK } from '../config/track';
 import { nextRandom, type RngState } from '../core/rng';
 import { speedAt } from '../core/speed';
@@ -24,6 +25,14 @@ export interface TrackState extends RngState {
   /** Lane guaranteed free at the last row. */
   freeLane: number;
   rows: number;
+  /** Pacing (src/config/pacing.ts): seconds of intense action left before the next rest. */
+  intenseLeft: number;
+  /** Seconds from the current row to the deadline of the next wall (forced lane change). */
+  wallIn: number;
+  /** Open lane of the last wall (-1 = none yet): the next wall opens another lane. */
+  lastWallLane: number;
+  walls: number;
+  rests: number;
 }
 
 const KINDS = Object.keys(OBSTACLES) as ObstacleKind[];
@@ -31,7 +40,10 @@ const ENEMY_KINDS = Object.keys(ENEMIES) as EnemyKind[];
 
 export function createTrack(seed: number, enabled: boolean): TrackState {
   // Different stream from the scenery so both can change independently.
-  return { rng: (seed ^ 0x9e3779b9) >>> 0, enabled, nextZ: TRACK.safeStart, freeLane: LANES.start, rows: 0 };
+  return {
+    rng: (seed ^ 0x9e3779b9) >>> 0, enabled, nextZ: TRACK.safeStart, freeLane: LANES.start, rows: 0,
+    intenseLeft: PACING.intenseTime, wallIn: PACING.forceMoveMax, lastWallLane: -1, walls: 0, rests: 0,
+  };
 }
 
 /** Fixed pool: obstacles are reused, never created during a run. */
@@ -84,36 +96,87 @@ function spawn(pool: Obstacle[], kind: ObstacleKind, lane: number, z: number): v
   }
 }
 
-/** One row: every lane except the free lane may get an obstacle. */
-function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number): boolean {
+/** Weighted pick among the wall obstacles allowed at this distance. */
+function pickWallKind(track: TrackState, z: number): ObstacleKind {
+  const allowed = PACING.wallKinds.filter((k) => z >= OBSTACLES[k].minDistance);
+  const list = allowed.length > 0 ? allowed : PACING.wallKinds.slice(0, 1);
+  return list[Math.floor(nextRandom(track) * list.length)] ?? list[0]!;
+}
+
+/** Puts an obstacle or an enemy in a lane. Moving things spawn further so they arrive with the row. */
+function place(pool: Obstacle[], enemies: Enemy[], kind: ObstacleKind | EnemyKind, isEnemy: boolean,
+  lane: number, z: number, distance: number): number {
+  if (isEnemy) {
+    const def = enemyDef(kind as EnemyKind);
+    // Agents run towards the player: spawn them further away so that they reach
+    // the player when the player reaches this row. Rows stay fair at any speed.
+    spawnEnemy(enemies, kind as EnemyKind, lane, z + (def.approachSpeed * Math.max(0, z - distance)) / speedAt(z));
+    return def.length;
+  }
+  const def = obstacleDef(kind as ObstacleKind);
+  spawn(pool, kind as ObstacleKind, lane, z + (def.approachSpeed * Math.max(0, z - distance)) / speedAt(z));
+  return def.length;
+}
+
+/** Open lane of a wall: next to the current free lane (reachable) and never the lane of the previous wall. */
+function wallLane(track: TrackState): number {
+  const options: number[] = [];
+  for (const lane of [track.freeLane - 1, track.freeLane, track.freeLane + 1]) {
+    if (lane >= 0 && lane < LANES.count && lane !== track.lastWallLane) options.push(lane);
+  }
+  return options[Math.floor(nextRandom(track) * options.length)] ?? track.freeLane;
+}
+
+/** Longest row length, used to know when the next row would come (seconds). */
+const MAX_ROW_LENGTH = Math.max(...KINDS.map((k) => OBSTACLES[k].length), ...ENEMY_KINDS.map((k) => ENEMIES[k].length));
+
+/**
+ * One row. Normal row: every lane except the free lane may get an obstacle.
+ * Wall (pacing): every lane except one is blocked, so the player has to change lane.
+ */
+export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number): boolean {
   if (freeCount(pool) < LANES.count - 1 || freeCount(enemies) < LANES.count - 1) return false; // wait for recycling
   const z = track.nextZ;
   const d = difficultyAt(z);
-  if (nextRandom(track) < TRACK.freeLaneShift) {
-    const step = nextRandom(track) < 0.5 ? -1 : 1;
-    track.freeLane = Math.min(LANES.count - 1, Math.max(0, track.freeLane + step));
-  }
+  const speed = speedAt(z);
+  const gap = mix(TRACK.rowGapStart, TRACK.rowGapEnd, d);
+  // A wall when the next row would come after the wall deadline.
+  const wall = PACING.enabled && track.wallIn < gap + MAX_ROW_LENGTH / speed;
   let rowLength = 0;
-  const fill = mix(TRACK.fillStart, TRACK.fillEnd, d);
-  for (let lane = 0; lane < LANES.count; lane += 1) {
-    if (lane === track.freeLane || nextRandom(track) >= fill) continue;
-    const enemy = nextRandom(track) < mix(TRACK.enemyStart, TRACK.enemyEnd, d) ? pickEnemy(track, z) : null;
-    if (enemy) {
-      // Agents run towards the player: spawn them further away so that they reach
-      // the player when the player reaches this row. Rows stay fair at any speed.
-      const lead = (enemyDef(enemy).approachSpeed * Math.max(0, z - distance)) / speedAt(z);
-      spawnEnemy(enemies, enemy, lane, z + lead);
-      rowLength = Math.max(rowLength, enemyDef(enemy).length);
-      continue;
+  if (wall) {
+    track.freeLane = wallLane(track);
+    track.lastWallLane = track.freeLane;
+    for (let lane = 0; lane < LANES.count; lane += 1) {
+      if (lane !== track.freeLane) rowLength = Math.max(rowLength, place(pool, enemies, pickWallKind(track, z), false, lane, z, distance));
     }
-    const kind = pickKind(track, z);
-    // Same rule for moving obstacles (cars driving at the player).
-    const carLead = (obstacleDef(kind).approachSpeed * Math.max(0, z - distance)) / speedAt(z);
-    spawn(pool, kind, lane, z + carLead);
-    rowLength = Math.max(rowLength, obstacleDef(kind).length);
+    track.wallIn = PACING.forceMoveMin + nextRandom(track) * (PACING.forceMoveMax - PACING.forceMoveMin);
+    track.walls += 1;
+  } else {
+    if (nextRandom(track) < TRACK.freeLaneShift) {
+      const step = nextRandom(track) < 0.5 ? -1 : 1;
+      track.freeLane = Math.min(LANES.count - 1, Math.max(0, track.freeLane + step));
+    }
+    const fill = Math.min(1, mix(TRACK.fillStart, TRACK.fillEnd, d) + (PACING.enabled ? PACING.intenseFillBonus : 0));
+    for (let lane = 0; lane < LANES.count; lane += 1) {
+      if (lane === track.freeLane || nextRandom(track) >= fill) continue;
+      const enemy = nextRandom(track) < mix(TRACK.enemyStart, TRACK.enemyEnd, d) ? pickEnemy(track, z) : null;
+      const kind = enemy ?? pickKind(track, z);
+      rowLength = Math.max(rowLength, place(pool, enemies, kind, enemy !== null, lane, z, distance));
+    }
   }
   // The gap is measured in time so that it stays fair at any speed.
-  track.nextZ = z + rowLength + speedAt(z) * mix(TRACK.rowGapStart, TRACK.rowGapEnd, d);
+  let next = z + rowLength + speed * gap;
+  const elapsed = (next - z) / speed;
+  track.wallIn -= elapsed;
+  track.intenseLeft -= elapsed;
+  if (PACING.enabled && track.intenseLeft <= 0) {
+    // Rest: an empty stretch, then a new intense phase that starts with a full wall delay.
+    next += speed * PACING.restTime;
+    track.intenseLeft = PACING.intenseTime;
+    track.wallIn = PACING.forceMoveMax;
+    track.rests += 1;
+  }
+  track.nextZ = next;
   track.rows += 1;
   return true;
 }
@@ -132,6 +195,6 @@ export function updateTrack(track: TrackState, pool: Obstacle[], enemies: Enemy[
     if (o.active && o.z + obstacleDef(o.kind).length < distance - TRACK.recycleBehind) o.active = false;
   }
   if (!track.enabled) return;
-  const limit = distance + CAMERA.farDepth + TRACK.aheadMargin;
+  const limit = distance + MAX_FAR_DEPTH + TRACK.aheadMargin;
   while (track.nextZ < limit && generateRow(track, pool, enemies, distance)) { /* keep filling */ }
 }

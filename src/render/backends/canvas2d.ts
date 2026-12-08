@@ -25,7 +25,7 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): Renderer {
         const { kind, color, alpha, p, asset } = list.shapes[i]!;
         context.globalAlpha = alpha;
         if (kind === 'sprite') {
-          if (!asset || p[2]! <= 0 || p[3]! <= 0) continue;
+          if (!asset || !asset.image || p[2]! <= 0 || p[3]! <= 0) continue;
           const sx = p[4]! * asset.frameWidth;
           context.drawImage(asset.image, sx, 0, asset.frameWidth, asset.frameHeight, p[0]!, p[1]!, p[2]!, p[3]!);
           continue;

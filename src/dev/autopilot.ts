@@ -4,6 +4,7 @@ import { BULLET, enemyDef } from '../config/enemies';
 import { LANES } from '../config/lanes';
 import { obstacleDef, type Avoid } from '../config/obstacles';
 import { PLAYER_HITBOX } from '../config/player';
+import { speedAt } from '../core/speed';
 import type { GameState } from '../core/state';
 import { isAirborne, isSliding } from '../entities/player';
 import type { MoveAction } from '../input/actions';
@@ -17,15 +18,32 @@ export const AUTOPILOT = {
   enterLead: 0.45,
   /** ...or with an obstacle to jump or slide closer than this. */
   enterPassable: 0.15,
+  /** Steal mode: starts the lane change when the parked car is this close (seconds). */
+  stealLead: 0.04,
 };
 
 interface Threat { rel: number; time: number; length: number; closing: number; avoid: Avoid }
 const found: Threat = { rel: 0, time: 0, length: 0, closing: 1, avoid: 'block' };
 
+/**
+ * Speed to plan with: the speed of the NEXT steps. A dash about to end (or that just ended,
+ * while state.speed still holds the dash speed) gives its boost back.
+ */
+function planSpeed(state: GameState): number {
+  const base = speedAt(state.distance) + state.car.boost;
+  const a = state.attack;
+  if (a.dash > AUTOPILOT.jumpLead + 0.2) return state.speed;
+  return Math.min(state.speed, base);
+}
+
 /** Nearest threat in a lane, in time to reach it. */
 function nearest(state: GameState, lane: number, blocksOnly: boolean): Threat | null {
   let best = Infinity;
-  const consider = (z: number, length: number, closing: number, avoid: Avoid, shooter = false): void => {
+  const driving = state.car.active;
+  const speed = planSpeed(state);
+  const consider = (z: number, length: number, closing: number, kind: Avoid, shooter = false): void => {
+    // While driving nothing can be jumped or slid under: everything is a block.
+    const avoid: Avoid = driving ? 'block' : kind;
     if (blocksOnly && avoid !== 'block') return;
     const rel = z - state.distance;
     if (rel + length <= -PLAYER_HITBOX.halfDepth) return;
@@ -38,17 +56,17 @@ function nearest(state: GameState, lane: number, blocksOnly: boolean): Threat | 
   for (const o of state.obstacles) {
     if (o.active && !o.hit && o.lane === lane) {
       const d = obstacleDef(o.kind);
-      consider(o.z, d.length, state.speed + d.approachSpeed, d.avoid);
+      consider(o.z, d.length, speed + d.approachSpeed, d.avoid);
     }
   }
   for (const e of state.enemies) {
     if (e.active && !e.hit && e.lane === lane) {
       const d = enemyDef(e.kind);
-      consider(e.z, d.length, state.speed + d.approachSpeed, d.avoid, d.fireInterval > 0 && e.z - state.distance < d.fireRange);
+      consider(e.z, d.length, speed + d.approachSpeed, d.avoid, d.fireInterval > 0 && e.z - state.distance < d.fireRange);
     }
   }
   for (const b of state.bullets) {
-    if (b.active && b.lane === lane) consider(b.z, BULLET.length, state.speed + BULLET.speed, 'slide');
+    if (b.active && b.lane === lane) consider(b.z, BULLET.length, speed + BULLET.speed, 'slide');
   }
   return best === Infinity ? null : { ...found };
 }
@@ -87,8 +105,30 @@ function attackChoice(state: GameState): MoveAction | null {
   return block && block.time < AUTOPILOT.lookAhead ? 'attack' : null;
 }
 
-export function autopilot(state: GameState, useAttacks = false): MoveAction | null {
+/** Steal mode: moves into the side of a parked car in the next lane when it comes alongside. */
+function stealChoice(state: GameState): MoveAction | null {
   const p = state.player;
+  if (state.car.active || p.x !== p.lane || isAirborne(p) || state.pursuit.invulnerable > 0) return null;
+  for (const o of state.obstacles) {
+    const d = obstacleDef(o.kind);
+    if (!o.active || o.hit || !d.vehicle || Math.abs(o.lane - p.lane) !== 1) continue;
+    const time = (o.z - state.distance - PLAYER_HITBOX.halfDepth) / state.speed;
+    if (time > AUTOPILOT.stealLead || o.z + d.length - state.distance < 0.5) continue;
+    // Only if nothing else blocks that lane right after the car.
+    const others = state.obstacles.some((x) => x !== o && x.active && !x.hit && x.lane === o.lane
+      && x.z > o.z && x.z - state.distance < state.speed * 1.2);
+    if (!others) return o.lane < p.lane ? 'left' : 'right';
+  }
+  return null;
+}
+
+/** Test bot only. `useAttacks` uses the chain, `steal` steals parked cars when possible. */
+export function autopilot(state: GameState, useAttacks = false, steal = false): MoveAction | null {
+  const p = state.player;
+  if (steal) {
+    const take = stealChoice(state);
+    if (take) return take;
+  }
   if (useAttacks) {
     const attack = attackChoice(state);
     if (attack) return attack;

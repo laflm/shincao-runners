@@ -4,8 +4,9 @@ export const SCENERY = {
   /** Distance from the road centre to the buildings. */
   buildingOffset: 4.6,
   buildingWidth: 2.4,
-  buildingMinHeight: 2.5,
-  buildingMaxHeight: 8,
+  /** Tall enough that, in the low run view, the nearest building tops are out of the picture. */
+  buildingMinHeight: 4,
+  buildingMaxHeight: 16,
   /** Number of different building shapes generated from the seed. */
   variants: 24,
 };

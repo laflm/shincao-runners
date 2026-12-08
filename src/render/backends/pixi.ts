@@ -43,7 +43,7 @@ export async function createPixiRenderer(canvas: HTMLCanvasElement): Promise<Ren
       for (let i = 0; i < list.length; i += 1) {
         const { kind, color, alpha, p, asset } = list.shapes[i]!;
         if (kind === 'sprite') {
-          if (!asset) continue;
+          if (!asset || !asset.image) continue;
           graphics = null;
           let sprite = spritePool[s];
           if (!sprite) spritePool.push((sprite = new Sprite()));

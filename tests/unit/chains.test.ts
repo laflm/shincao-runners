@@ -192,7 +192,7 @@ describe('runs with attacks', () => {
   it('replays a run with attacks to exactly the same state', () => {
     const s = new Session(77, { chain: 'breaker' });
     s.start();
-    for (let i = 0; i < 1500 && !s.state.over; i += 1) {
+    for (let i = 0; i < 2400 && !s.state.over; i += 1) {
       const a = autopilot(s.state, true);
       if (a) s.handle(a);
       s.update(1 / 60);

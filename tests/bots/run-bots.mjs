@@ -24,12 +24,19 @@ const check = (name, ok, detail = '') => {
 };
 
 const browser = await chromium.launch();
+// Most bots play with a character already created (the creation screen opens only at the first launch).
+const CREATED = () => {
+  const key = 'shincao.profile.v1';
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ appearance: { created: true } }));
+};
 async function open(options, init, query = INPUT) {
-  const context = await browser.newContext(options);
+  const { firstLaunch, ...contextOptions } = options;
+  const context = await browser.newContext(contextOptions);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  if (!firstLaunch) await page.addInitScript(CREATED);
   if (init) await page.addInitScript(init);
   await page.goto(base + query);
   await page.waitForFunction(() => window.__shincao);
@@ -237,7 +244,7 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
 }
 {
   // Autopilot playing through the real keyboard input path.
-  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, locale: 'en-US' }, null, '&seed=4242');
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, locale: 'en-US' }, null, '&seed=4246');
   await page.evaluate(() => {
     const keys = { left: 'q', right: 'd', jump: 'z', slide: 's' };
     const loop = () => {
@@ -266,7 +273,8 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
   const s = await snap(page);
   check(`autopilot with keyboard: ${seconds}s without a hit`, !s.over && s.pursuit.hits === 0, s.pursuit.hits ? `hit ${s.pursuit.lastHit} at ${Math.round(s.distance)} m` : `${Math.round(s.distance)} m`);
   check('clean running lowers the gauge', s.pursuit.gauge < 30, s.pursuit.gauge.toFixed(1));
-  check('obstacles, enemies and shots appeared', ['barrier', 'cone', 'sign', 'van', 'agent', 'gunner', 'bullet'].every((k) => seen.has(k)), [...seen].join(' '));
+  check('obstacles, enemies and shots appeared', ['barrier', 'cone', 'sign', 'van', 'roadblock', 'parked', 'agent', 'gunner', 'bullet'].every((k) => seen.has(k)), [...seen].join(' '));
+  check('intense sequences: walls forced lane changes, and rests came', s.track.walls >= 5 && s.track.rests >= 1, `${s.track.walls} walls, ${s.track.rests} rests`);
   const replay = await page.evaluate(() => window.__shincao.replay());
   const { writeFile } = await import('node:fs/promises');
   await page.keyboard.press('m');
@@ -348,6 +356,8 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
   check('no second shot during the cooldown (no ammo, only cooldown)', (await snap(page)).stats.attacks === 1);
   check('cooldown shown on the button', ((await page.textContent('.attack-time')) ?? '').length > 0);
   await until(page, 'window.__shincao.snapshot().attack.cooldown === 0');
+  await wait(page, 100); // the interface updates on the next frame
+  check('cooldown text disappears once the chain is ready (never stuck on 0.0)', ((await page.textContent('.attack-time')) ?? '') === '' && (await page.getAttribute('.attack', 'data-ready')) === 'true');
   await page.keyboard.press('j');
   check('J key fires again after the cooldown', await until(page, 'window.__shincao.snapshot().stats.attacks === 2'));
   check('tap on the attack button is not read as a swipe', (await snap(page)).player.lane === 1 && (await snap(page)).player.y === 0);
@@ -393,6 +403,130 @@ for (const chain of ['breaker', 'phantom']) {
   await context.close();
 }
 
+// ---------- Side collisions, camera views, stolen car ----------
+{
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR' };
+  const { context, page, errors } = await open(mobile, null, '&seed=4');
+  const cam = () => page.evaluate(() => window.__shincao.camera());
+  const c0 = await cam();
+  const charShare = c0.playerScreenShare;
+  check('run view: low camera, the character is at least a third of the screen', c0.blend === 0 && charShare >= 1 / 3, charShare.toFixed(3));
+  await page.keyboard.press('z');
+  await until(page, `window.__shincao.snapshot().phase === 'running'`);
+  await page.keyboard.press('q');
+  await settle(page, 0);
+  const g0 = (await snap(page)).pursuit.gauge;
+  await page.keyboard.press('q');
+  await wait(page, 60);
+  const bumped = await snap(page);
+  check('edge bump: left in the left lane hits the side of the road', bumped.stats.bumps === 1 && bumped.player.lane === 0 && bumped.pursuit.gauge > g0, `${g0} -> ${bumped.pursuit.gauge}`);
+  await page.keyboard.press('d');
+  await settle(page, 1);
+  // Steal bot: moves into the side of the first parked car it can reach.
+  await page.evaluate(() => {
+    const keys = { left: 'q', right: 'd', jump: 'z', slide: 's' };
+    const loop = () => {
+      const action = window.__shincao.autopilot(false, true);
+      if (action) window.dispatchEvent(new KeyboardEvent('keydown', { key: keys[action] }));
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  const stole = await page.waitForFunction(() => window.__shincao.snapshot().car.active, null, { timeout: 60000 }).then(() => true, () => false);
+  check('a parked car touched from the side is stolen', stole && (await snap(page)).stats.steals === 1);
+  await wait(page, 150);
+  check('fuel gauge shown while driving', await page.isVisible('.fuel') && (await page.textContent('.fuel-label')) === 'Essence');
+  const w1 = await page.evaluate(() => document.querySelector('.fuel-fill').style.width);
+  await wait(page, 900);
+  const driving = await snap(page);
+  const w2 = await page.evaluate(() => document.querySelector('.fuel-fill').style.width);
+  check('driving: speed boost and the fuel empties', driving.speed > 18 && parseFloat(w2) < parseFloat(w1), `${driving.speed.toFixed(1)} u/s, ${w1} -> ${w2}`);
+  check('driving switches to the wide view', (await cam()).blend === 1);
+  await page.screenshot({ path: `${shots}/17-driving-wide-view.png` });
+  const ended = await page.waitForFunction(() => !window.__shincao.snapshot().car.active, null, { timeout: 15000 }).then(() => true, () => false);
+  await wait(page, 900);
+  const after = await snap(page);
+  check('out of fuel (or wrecked): back on foot, back to the run view, gauge hidden', ended && !after.car.active && (await cam()).blend === 0 && !(await page.isVisible('.fuel')), JSON.stringify(after.stats));
+  await page.screenshot({ path: `${shots}/18-run-view.png` });
+  check('side collisions and car: no console error', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- Character: creation, customization, layers, saving ----------
+{
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', firstLaunch: true };
+  const { context, page, errors } = await open(mobile);
+  const look = () => page.evaluate(() => window.__shincao.profile().appearance);
+  const preview = () => page.evaluate(() => document.querySelector('.preview-front').toDataURL());
+  const px = (frame, x, y) => page.evaluate(([f, a, b]) => window.__shincao.characterPixel(f, a, b), [frame, x, y]);
+  check('first launch opens the character creation', await page.isVisible('.panel.character') && (await page.textContent('.panel.character h1')).includes('Crée'));
+  await page.touchscreen.tap(195, 300);
+  await page.keyboard.press('z');
+  check('creation screen: taps and keys do not start the run', (await snap(page)).phase === 'ready');
+  await page.screenshot({ path: `${shots}/14-character.png` });
+
+  // Every outfit layer can be changed, the preview follows live.
+  const changes = [['hair', 'afro'], ['shoes', 'boots'], ['pants', 'cargo'], ['shirt', 'hoodie'], ['accessory', 'cap']];
+  for (const [slot, expected] of changes) {
+    const before = await preview();
+    await page.tap(`[data-slot="${slot}"] .next`);
+    await until(page, `window.__shincao.profile().appearance.items.${slot} === '${expected}'`);
+    check(`change ${slot} → ${expected}, live preview updated`, (await look()).items[slot] === expected && (await preview()) !== before);
+  }
+  await page.tap('[data-slot="chain"] .next');
+  check('chain row equips the next Shincao chain (worn chain = attack chain)', await until(page, `window.__shincao.profile().equipped === 'breaker' && window.__shincao.snapshot().attack.chain === 'breaker'`));
+  // No body size choice and no top colour: only skin and hair colours are offered.
+  check('no body size row and no top colour swatches', (await page.locator('[data-slot="body"]').count()) === 0
+    && (await page.locator('[data-tint="shirt"]').count()) === 0 && (await page.locator('[data-tint="skin"]').count()) > 0);
+  const torso = await px(0, 48, 64); // middle of the back, frame 0
+  check('the hoodie keeps its own colour (navy, not tinted)', torso[2] > 70 && torso[0] < 70 && torso[3] === 255, torso.join(','));
+  await page.tap('[data-tint="skin"][data-index="0"]');
+  await until(page, 'window.__shincao.profile().appearance.tints.skin === 0');
+  const order = (await page.evaluate(() => window.__shincao.characterStack())).map((e) => e.slot);
+  const at = (slot) => order.indexOf(slot);
+  check('layers drawn in the configured order: shoes < pants < t-shirt < chain < accessory',
+    at('body') < at('shoes') && at('shoes') < at('pants') && at('pants') < at('shirt') && at('shirt') < at('chain') && at('chain') < at('accessory'), order.join(' > '));
+  const capPixel = await px(0, 48, 6); // top of the head: cap drawn over the hair
+  check('accessory layer is above the hair (cap colour on top of the head)', capPixel[0] > 200 && capPixel[1] < 80 && capPixel[2] > 50, capPixel.join(','));
+  const boots = await px(0, 30, 140); // left boot, above where sneakers would be
+  check('boots layer drawn (dark brown)', boots[3] === 255 && boots[0] < 90 && boots[0] > 40, boots.join(','));
+  await page.screenshot({ path: `${shots}/15-character-edited.png` });
+  const chosen = await look();
+  await page.tap('.char-actions .done');
+  check('validate closes the screen and marks the character as created', !(await page.isVisible('.panel.character')) && (await look()).created === true);
+
+  await page.reload();
+  await page.waitForFunction(() => window.__shincao);
+  const saved = await look();
+  check('appearance saved after reload, creation not shown again', !(await page.isVisible('.panel.character')) && JSON.stringify(saved) === JSON.stringify({ ...chosen, created: true }));
+  await page.tap('.open-character');
+  check('character screen opens from the start screen', await page.isVisible('.panel.character') && (await page.textContent('.panel.character h1')).includes('Personnage'));
+  const randomBefore = await preview();
+  await page.tap('.char-actions .random');
+  await wait(page, 150);
+  check('random look stays valid and keeps the created flag', (await look()).created === true && (await preview()) !== randomBefore);
+  await page.tap('.char-actions .done');
+  await page.tap('button[data-locale="ko"]');
+  await page.tap('.open-character');
+  check('character screen translated (Korean)', (await page.textContent('[data-slot="shirt"] .char-label')) === '티셔츠');
+  await page.tap('.char-actions .done');
+  await page.tap('button[data-locale="fr"]');
+
+  await page.touchscreen.tap(195, 650);
+  await until(page, `window.__shincao.snapshot().phase === 'running'`);
+  await wait(page, 400);
+  // Hair and accessory are optional: a random look may leave them empty, so count what the look really has.
+  const runLook = await look();
+  const expectedLayers = 8 + ['hair', 'accessory'].filter((s) => runLook.items[s] !== null && runLook.items[s] !== undefined).length;
+  const stackLen = await page.evaluate(() => window.__shincao.characterStack().length);
+  check('the run shows the composed character (one sprite for all layers)', stackLen === expectedLayers, `${stackLen} / ${expectedLayers}`);
+  await page.keyboard.press('q');
+  await wait(page, 60);
+  await page.screenshot({ path: `${shots}/16-run-outfit.png` });
+  check('character: no console error', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- GENESIS Engine graphics contract ----------
 {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } }, null, '&seed=2026&pack=/testpack/pack.json');
@@ -418,6 +552,8 @@ for (const chain of ['breaker', 'phantom']) {
   await page.keyboard.press('z');
   await wait(page, 1500);
   check('default pack: game runs, no console error', (await snap(page)).tick > 30 && errors.length === 0, errors.join(' | '));
+  const fromPack = await page.evaluate(() => window.__shincao.characterPixel(0, 48, 64));
+  check('default pack: the character is composed from the pack pieces', fromPack[3] === 255, fromPack.join(','));
   const exported = await page.evaluate(() => window.__shincao.genesisExport());
   const { readFile } = await import('node:fs/promises');
   const onDisk = JSON.parse(await readFile('genesis/adapter.json', 'utf8'));

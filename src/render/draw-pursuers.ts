@@ -14,6 +14,8 @@ export function drawPursuers(list: DrawList, view: Viewport, store: AssetStore, 
   PURSUIT.pursuerOffsets.forEach((offset, i) => {
     // The middle one stays a little further back so it hides the player less.
     const z = PURSUIT.pursuerFarZ + (PURSUIT.pursuerNearZ - PURSUIT.pursuerFarZ) * t - (offset === 0 ? 0.7 : 0);
+    // Behind the camera's nearest depth they are out of the picture (low run view).
+    if (z < view.cam.nearDepth) return;
     drawBillboard(list, view, store, 'enemy.pursuer', animationFrame('enemy.pursuer', 'run', time + i * 0.17), x + offset, 0, z);
   });
 }

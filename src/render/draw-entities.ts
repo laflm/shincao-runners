@@ -1,5 +1,4 @@
 import type { AssetStore } from '../assets/store';
-import { CAMERA } from '../config/camera';
 import { BULLET, enemyDef } from '../config/enemies';
 import { LANES } from '../config/lanes';
 import { obstacleDef } from '../config/obstacles';
@@ -25,15 +24,20 @@ function add(type: Item['type'], index: number, rel: number): void {
   count += 1;
 }
 
+/** Things that passed the player fade out, so the low run camera never hides the runner behind them. */
+export const BEHIND_FADE = { perUnit: 0.6, min: 0.25 };
+export const behindFade = (rel: number): number => (rel >= 0 ? 1 : Math.max(BEHIND_FADE.min, 1 + rel * BEHIND_FADE.perUnit));
+
 function drawItem(list: DrawList, view: Viewport, store: AssetStore, state: GameState, item: Item): void {
   const time = state.tick * SIMULATION.step;
   const z = item.rel;
+  const fade = behindFade(z);
   if (item.type === 0) {
     const o = state.obstacles[item.index]!;
     const d = obstacleDef(o.kind);
     const x = laneToWorld(o.lane);
     drawShadow(list, view, x, z, d.width * LANES.width);
-    drawBillboard(list, view, store, d.sprite, 0, x, 0, z, o.hit ? 0.5 : 1);
+    drawBillboard(list, view, store, d.sprite, 0, x, 0, z, (o.hit ? 0.5 : 1) * fade);
   } else if (item.type === 1) {
     const e = state.enemies[item.index]!;
     const d = enemyDef(e.kind);
@@ -45,7 +49,7 @@ function drawItem(list: DrawList, view: Viewport, store: AssetStore, state: Game
     const y = d.bottom > 0 ? (d.bottom + d.top) / 2 + Math.sin(time * 5 + e.lane) * 0.05 : 0;
     // Knocked out agents sink and fade.
     const sink = e.defeated ? -0.4 : 0;
-    drawBillboard(list, view, store, d.sprite, animationFrame(d.sprite, animation, time + e.lane * 0.2), x, y + sink, z, e.defeated ? 0.25 : e.hit ? 0.35 : 1);
+    drawBillboard(list, view, store, d.sprite, animationFrame(d.sprite, animation, time + e.lane * 0.2), x, y + sink, z, (e.defeated ? 0.25 : e.hit ? 0.35 : 1) * fade);
   } else if (item.type === 3) {
     drawShot(list, view, store, state, item.index, z);
   } else {
@@ -58,7 +62,7 @@ function drawItem(list: DrawList, view: Viewport, store: AssetStore, state: Game
 /** Obstacles, enemies and shots in depth order. `front` = those nearer than the player. */
 export function drawEntities(list: DrawList, view: Viewport, store: AssetStore, state: GameState, front: boolean): void {
   count = 0;
-  const visible = (rel: number): boolean => rel > CAMERA.nearDepth && rel < CAMERA.farDepth && (rel < 0) === front;
+  const visible = (rel: number): boolean => rel > view.cam.nearDepth && rel < view.cam.farDepth && (rel < 0) === front;
   state.obstacles.forEach((o, i) => { if (o.active && visible(o.z - state.distance)) add(0, i, o.z - state.distance); });
   state.enemies.forEach((e, i) => { if (e.active && visible(e.z - state.distance)) add(1, i, e.z - state.distance); });
   state.bullets.forEach((b, i) => { if (b.active && visible(b.z - state.distance)) add(2, i, b.z - state.distance); });

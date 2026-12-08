@@ -145,9 +145,9 @@ describe('graphics contract (GENESIS Engine)', () => {
   });
   it('sprite entries keep a valid frame index', () => {
     const list = new DrawList();
-    const asset = createStubStore().get('player');
+    const asset = createStubStore().get('enemy.agent'); // 2 frames
     list.sprite(asset, 9, 0, 0, 10, 10);
-    list.sprite(asset, -1, 0, 0, 10, 10);
-    expect([list.shapes[0]!.p[4], list.shapes[1]!.p[4]]).toEqual([2, 6]);
+    list.sprite(asset, -2, 0, 0, 10, 10);
+    expect([list.shapes[0]!.p[4], list.shapes[1]!.p[4]]).toEqual([1, 0]);
   });
 });

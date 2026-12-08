@@ -1,4 +1,5 @@
 import type { SpriteAsset } from '../assets/store';
+import { cooldownDisplay } from './cooldown-display';
 
 /**
  * Round attack button in the thumb zone (bottom right). Fires on touch-down for
@@ -26,7 +27,7 @@ export function createAttackButton(root: HTMLElement, onAttack: () => void) {
   // Enter/space on a focused button (keyboard users).
   button.addEventListener('click', (e) => { if (e.detail === 0) onAttack(); });
 
-  let shown = -1;
+  let shown: number | null = null;
   return {
     element: button,
     setIcon(asset: SpriteAsset) {
@@ -39,14 +40,14 @@ export function createAttackButton(root: HTMLElement, onAttack: () => void) {
     setLabel(text: string) {
       button.setAttribute('aria-label', text);
     },
-    /** readiness: 0 = just used, 1 = ready; seconds left shown while recharging. */
+    /** readiness: 0 = just used, 1 = ready. Text rules: src/ui/cooldown-display.ts. */
     setCooldown(readiness: number, secondsLeft: number) {
-      const step = Math.round(readiness * 50);
-      if (step === shown) return;
-      shown = step;
-      ring.style.setProperty('--ready', `${Math.round(readiness * 360)}deg`);
-      button.dataset['ready'] = String(readiness >= 1);
-      label.textContent = readiness >= 1 ? '' : secondsLeft.toFixed(1);
+      const shownNow = cooldownDisplay(readiness, secondsLeft);
+      if (shownNow.key === shown) return;
+      shown = shownNow.key;
+      ring.style.setProperty('--ready', `${shownNow.ready ? 360 : Math.round(readiness * 360)}deg`);
+      button.dataset['ready'] = String(shownNow.ready);
+      label.textContent = shownNow.text;
     },
     setVisible(visible: boolean) {
       button.hidden = !visible;

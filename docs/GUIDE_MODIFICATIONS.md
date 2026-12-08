@@ -1,4 +1,4 @@
-# Modification guide (steps 1 to 4)
+# Modification guide (steps 1 to 5, plus views, cars and pacing)
 
 All tunable values are in `src/config/`. After any change run `npm test`, then `npm run dev` and play.
 
@@ -9,7 +9,11 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Lane count, lane width, start lane | `src/config/lanes.ts` |
 | Lane change, jump, slide | `src/config/movement.ts` |
 | Running speed and acceleration | `src/config/speed.ts` |
-| Camera and depth effect | `src/config/camera.ts` |
+| Camera: run view, drive view, transition | `src/config/camera.ts` |
+| Side collisions (road edge, side of obstacles) | `src/config/side-collisions.ts` |
+| Rhythm: walls (forced lane changes), rests | `src/config/pacing.ts` |
+| Stolen vehicles: fuel, boost, levels | `src/config/vehicles.ts` (parked cars: `parked` in `src/config/obstacles.ts`) |
+| Fuel gauge look | `src/ui/hud.ts`, `src/ui/styles.css` (`.fuel`) |
 | Keyboard, swipe, gamepad | `src/config/controls.ts` |
 | Colors, title, fonts | `src/config/theme.ts` |
 | Buildings | `src/config/scenery.ts` |
@@ -22,7 +26,11 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Chains: attacks, stats, levels, upgrade costs | `src/config/chains.ts` |
 | Saved profile (coins, equipped chain, levels), test coins | `src/profile/local-profile.ts` |
 | Attack button look | `src/ui/attack-button.ts`, `src/ui/styles.css` |
+| Cooldown text on the attack button (rounding, when it disappears) | `src/ui/cooldown-display.ts` |
 | Chains screen | `src/ui/chains-panel.ts`, `src/ui/styles.css` |
+| Character: layer order, outfits, colours, sprite grid | `src/config/character.ts` |
+| Character screen (creation, customization) | `src/ui/character-panel.ts`, `src/ui/styles.css` |
+| Character placeholder drawings | `src/assets/character-placeholders.ts` |
 | Every picture: keys, frame sizes, anchors, animations | `src/config/assets.ts` |
 | Graphics pack (GENESIS Engine) | `public/assets/pack/`, `src/config/pack.ts` |
 | Renderer, FPS display | `src/config/render.ts` |
@@ -32,7 +40,7 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 
 ## Graphics with GENESIS Engine
 
-Every picture of the game is a **sprite key** in `src/config/assets.ts` (player, obstacles, enemies, shots, building fronts, sky, gauge icon). Colors are in `src/config/theme.ts`. The game draws temporary pictures in code (`src/assets/placeholders.ts`) and replaces them with the images of the pack found in `public/assets/pack/`.
+Every picture of the game is a **sprite key** in `src/config/assets.ts` (character pieces, obstacles, enemies, shots, building fronts, sky, gauge icon). Colors are in `src/config/theme.ts`. The game draws temporary pictures in code (`src/assets/placeholders.ts`) and replaces them with the images of the pack found in `public/assets/pack/`.
 
 ### Redraw a picture
 1. `npm run genesis`: writes `genesis/adapter.json` and `genesis/default-pack/` (every placeholder as a PNG at the right size).
@@ -58,6 +66,123 @@ Rules: PNG in a horizontal strip (frame 0 on the left), as many frames as `frame
 
 ### Change a placeholder size
 Change `frameWidth`/`frameHeight` in `src/config/assets.ts`, then `npm run genesis`. The size in the game is `worldSize` (metres), not the pixels.
+
+## Character (step 5)
+
+The player is made of **layers**, each one its own sprite sheet on the same grid (`CHARACTER_SHEET` in `src/config/character.ts`: 96 × 160 pixels per frame, 12 frames). The game draws them in the order of `LAYERS` (lowest first) into **one** picture each time the look changes, so a run draws a single sprite.
+
+Default order (bottom to top): body, mouth, eyes, eyebrows, hair, **shoes, pants, t-shirt, chain, accessory**.
+
+What the player can choose: face parts, hairstyle, outfits, chain and accessory, plus two colours: **skin** and **hair**. The body has **one shape** (its size is not a choice) and **clothes keep their own colours** (no colour choice for the top). The chain layer shows the **equipped Shincao chain** (its `wearSprite`): equipping a chain changes both the attack and what the character wears.
+
+Frames of every piece: 0–3 run, 4 jump, 5 slide, 6 hit, 7 attack, 8 dash, 9 lane change to the left, 10 to the right, 11 facing the camera (customization screen only: face parts are drawn on this frame only, the player is seen from behind in the run).
+
+### Add an outfit (example: a red bomber jacket)
+1. `src/config/assets.ts`, in `LAYER_NOTES`:
+```ts
+'layer.shirt.bomber': 'Red bomber jacket (own colours).',
+```
+2. `src/config/character.ts`, in `ITEMS.shirt`:
+```ts
+bomber: { sprite: 'layer.shirt.bomber', price: 600 },
+```
+3. Each file of `src/i18n/locales/`: `item_shirt_bomber: 'Bombers',` (one line per language).
+4. `npm run genesis`: its template `layer_shirt_bomber.png` (12 frames) appears in `genesis/default-pack/`. Draw it in GENESIS Engine, or add a painter in `src/assets/character-placeholders.ts` (copy `'layer.shirt.tee': shirt('tee')`). Without a painter a grey box is shown.
+
+It appears in the character screen (T-shirt row). `price` is used by the shop (step 6).
+
+### Change the layer order (example: accessory under the chain)
+`src/config/character.ts`, move the line `{ slot: 'accessory', ... }` above `{ slot: 'chain', ... }` in `LAYERS`. Nothing else to change. The unit test "stacks shoes < pants < t-shirt < chain < accessory" documents the order asked in the game brief: update it if you change that order on purpose.
+
+### Add a layer (example: a backpack between the t-shirt and the chain)
+1. `src/config/character.ts`: add `'backpack'` to the `Slot` type, a line `{ slot: 'backpack', tint: null, source: 'item', optional: true }` at the right place in `LAYERS`, a group `backpack: { small: { sprite: 'layer.backpack.small', price: 300 } }` in `ITEMS`, and `backpack: null` in `DEFAULT_APPEARANCE.items`.
+2. `src/config/assets.ts`: `'layer.backpack.small': 'Small backpack seen from behind.',` in `LAYER_NOTES`.
+3. Locales: `slot_backpack` and `item_backpack_small` in the 5 files.
+4. `npm run genesis`. The screen shows a new row; old saves get "none".
+
+### Add a colour or a colour channel
+- New colour: add it to the list in `TINTS` (example: `hair: [..., 0x00a86b]`). A new swatch appears.
+- Tinted layers are **multiplied** by the colour: draw them in light grey (GENESIS Engine too). A layer with `tint: null` keeps its own colours.
+- New channel (example: give back a top colour): add `'shirt'` to `TintChannel`, a list in `TINTS` (`shirt: [0xf2f2f7, 0xff2d55, ...]`), a default index in `DEFAULT_APPEARANCE.tints` (`shirt: 0`), `tint: 'shirt'` on the shirt line of `LAYERS`, `tint_shirt` in the 5 locales, and draw the tops in light grey (in `src/assets/character-placeholders.ts`, remove their colours from `SHIRT_COLORS`).
+- Colour of a top without a choice for the player: `SHIRT_COLORS` in `src/assets/character-placeholders.ts` (placeholders), or redraw the top in GENESIS Engine.
+
+### Give back a body size choice (example: a broad body)
+1. `src/config/character.ts`, in `ITEMS.body`: `broad: { sprite: 'layer.body.broad', price: 0 },`.
+2. `src/config/assets.ts`, in `LAYER_NOTES`: `'layer.body.broad': 'Broad body. LIGHT GREY, tinted with the skin colour.',`.
+3. Locales: `item_body_broad` in the 5 files. Painter (optional): copy `body()` in `src/assets/character-placeholders.ts` with wider shoulders.
+4. `npm run genesis`. The "Body" row appears by itself as soon as a slot has two choices or more.
+5. The unit test "the body size is not a choice and clothes cannot be recoloured" (`tests/unit/character.test.ts`) documents the current rule: update it when you change that rule on purpose (same for a top colour).
+
+### Other character settings
+- Start look: `DEFAULT_APPEARANCE` (item ids and colour indexes).
+- Creation screen at the first launch: `CHARACTER_SETTINGS.openCreatorOnFirstLaunch`.
+- Character size in the run: `CHARACTER_SHEET.worldSize`. Frame size of the pieces: `frameWidth`/`frameHeight` (then `npm run genesis`).
+- Show the creation screen again: in the browser console `localStorage.removeItem('shincao.profile.v1')` (also resets coins and chains).
+
+### Change an animation
+`CHARACTER_SHEET.animations` gives the frames of each animation (shared by every piece). The choice of animation during a run is in `playerAnimation` (`src/render/draw-player.ts`), for example how long the attack pose lasts (`ATTACK_POSE`).
+
+## Views, side collisions, stolen cars, rhythm
+
+### The two camera views
+`src/config/camera.ts` has two views: `main` (normal run, low camera) and `wide` (the old view, used while driving). Each value is explained in the file. Examples:
+```ts
+// Character a bit smaller in the run view (fraction of the screen height, was 0.34):
+main: { ..., playerScreenShare: 0.3, ... }
+// Lower camera still (horizon closer to the player line; was 0.42):
+main: { ..., horizon: 0.5, ... }
+// Camera follows the player more when changing lanes (1 = always centred, was 0.8):
+main: { ..., followX: 1, ... }
+```
+`CAMERA.transitionTime` sets how long the switch between the views takes (seconds). `CAMERA.runView` and `CAMERA.driveView` choose which view is used when: `driveView: 'main'` keeps the low view while driving.
+To add a third view: add an entry in `CAMERA_VIEWS` (same fields), then name it in `runView` or `driveView`.
+Keep `nearDepth` above `-focal` (a unit test checks it): closer than that, things behind the camera would be drawn.
+Things that passed behind the player fade out (`BEHIND_FADE` in `src/render/draw-entities.ts`) so the low camera never hides the runner.
+
+Building heights: `src/config/scenery.ts` (`buildingMinHeight`, `buildingMaxHeight`). Taller = more building tops out of the picture in the run view.
+
+### Side collisions
+`src/config/side-collisions.ts`:
+```ts
+edgePenalty: 0,        // bumping the road edge costs nothing (was 8)
+edgeCostsOnEmptyRoad: true, // also count it on ?obstacles=0
+sidePenalty: 25,       // side hits cost as much as a normal hit (was 15)
+bounceBack: false,     // stay in the new lane after a side hit
+```
+A side hit = the player changes lane INTO something already beside them. Running into its front is a normal hit (penalty from `src/config/obstacles.ts`). The rule is in `src/entities/side-collision.ts` (`isSideContact`).
+
+### Stolen cars
+A parked car is an obstacle with `vehicle: 'car'` (`parked` in `src/config/obstacles.ts`). Touching its SIDE while changing lane steals it; running into its back is a hit. Parked cars appear more or less often with `weight`, from `minDistance`:
+```ts
+parked: { ..., weight: 3, minDistance: 60, ... }  // more cars, sooner (was 1.5 and 120)
+```
+Driving (`src/config/vehicles.ts`):
+```ts
+car: { ..., fuel: 8, speedBoost: 10, ... }   // longer ride, faster (was 6 s and 8)
+car: { ..., pushBackOnSteal: 25, ... }       // stealing pushes the System further back (was 15)
+car: { ..., wreckPenalty: 10, ... }          // wrecking the car also brings the System closer (was 0)
+```
+The fuel gauge is the timer. `fuelPerLevel`, `boostPerLevel` and `maxLevel` are ready for the shop (step 6); a run uses the levels given in `vehicleLevels` (`src/core/state.ts`).
+While driving: jump and slide do nothing, touching anything wrecks the car (no hit, short protection `exitProtection`), the camera uses `CAMERA.driveView`.
+
+Add a vehicle (example: a motorbike, planes will work the same way):
+1. `src/config/vehicles.ts`: `bike: { driveSprite: 'vehicle.bike', fuel: 4, fuelPerLevel: 1, speedBoost: 12, boostPerLevel: 2, maxLevel: 5, pushBackOnSteal: 10, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25 }`.
+2. `src/config/assets.ts`: add `'vehicle.bike'` (category `vehicle`, animation `drive`) and a parked picture `'obstacle.parked_bike'`.
+3. `src/config/obstacles.ts`: `parkedBike: { sprite: 'obstacle.parked_bike', avoid: 'block', vehicle: 'bike', ... }`.
+4. Optional: a placeholder drawing in `src/assets/placeholders.ts` (otherwise a labelled box), then `npm run genesis`.
+
+### Rhythm: walls and rests
+`src/config/pacing.ts`:
+```ts
+forceMoveMax: 3,     // forced lane change at least every 3 s (was 4)
+forceMoveMin: 2,     // walls can come every 2 s (was 2.5)
+intenseTime: 20,     // 20 s of action before a rest (was 15)
+restTime: 3,         // 3 s of empty road (was 2)
+intenseFillBonus: 0, // no extra objects in normal rows (was 0.15)
+wallKinds: ['roadblock'], // walls without cars driving at you
+enabled: false,      // back to the course of steps 2 to 5
+```
+A wall blocks every lane but one with 'block' obstacles, and its open lane is never the one of the previous wall: the player must move at least once between two walls. The open lane is always next to the previous free lane, so it can be reached. Unit tests check the timing (`tests/unit/views-vehicles-pacing.test.ts`).
 
 ## Examples
 
@@ -173,7 +298,7 @@ Level n = base × (1 + growth × (n − 1)). Example: `cooldown: -0.1` makes eac
 `maxLevel: 6` and `upgradeCosts: [200, 400, 800, 1600, 3200]` (always `maxLevel − 1` prices).
 
 ### Add a chain (example: a fast "Needle" chain)
-1. `src/config/assets.ts`, add the icon and the shot (copy `icon.chain_spark` and `projectile.spark`, rename them `icon.chain_needle` and `projectile.needle`).
+1. `src/config/assets.ts`, add the icon and the shot (copy `icon.chain_spark` and `projectile.spark`, rename them `icon.chain_needle` and `projectile.needle`), and the chain as worn by the character in `LAYER_NOTES`: `'layer.chain.needle': 'Needle chain worn around the neck.',`.
 2. `src/config/chains.ts`, add one entry in `CHAINS`:
 ```ts
 needle: {
@@ -182,7 +307,7 @@ needle: {
   growth: { power: 0.2, range: 0.05, cooldown: -0.06, duration: 0 },
   maxLevel: 5, upgradeCosts: [250, 500, 1000, 2000],
   projectileSpeed: 45, destroysObstacles: false, breaksShield: false, dashEnemyEffect: 'pass',
-  icon: 'icon.chain_needle', projectileSprite: 'projectile.needle',
+  icon: 'icon.chain_needle', projectileSprite: 'projectile.needle', wearSprite: 'layer.chain.needle',
 },
 ```
 3. Each file of `src/i18n/locales/`: `chain_needle: 'Chaîne Aiguille'` (one line per language).
@@ -230,7 +355,7 @@ rowGapEnd: 0.6,    // rows closer together at high difficulty (seconds, was 0.7)
 fillEnd: 0.9,      // more lanes filled per row (was 0.8)
 rampDistance: 1500 // full difficulty reached sooner (was 2500)
 ```
-One lane per row always stays free, and it moves by one lane at most, whatever the values.
+One lane per row always stays free, and it moves by one lane at most, whatever the values. For the walls and rests, see `src/config/pacing.ts` above.
 
 ### Make collisions more forgiving
 `src/config/player.ts`, `PLAYER_HITBOX`:
@@ -250,17 +375,19 @@ verticalForgiveness: 0.2,  // was 0.12
 - `?renderer=canvas2d` forces the fallback renderer.
 - `?obstacles=0` gives an empty road (to try the controls).
 - `?chain=phantom&level=5` equips a chain at a level for this visit (the profile is not changed).
-- `?bot=1` exposes `window.__shincao` (state, replay, test autopilot) for the bots.
+- `?bot=1` exposes `window.__shincao` (state, replay, camera, test autopilot with `autopilot(useAttacks, steal)`) for the bots.
 
 ## Modules (each one can be moved on its own)
 - `core/` fixed-step loop, state, simulation, session phases, replay
-- `entities/` player movement rules, collisions
+- `entities/` player movement rules, collisions, side collisions (`side-collision.ts`)
+- `vehicles/` stolen vehicle state: steal, fuel, wreck (`drive.ts`)
 - `assets/` sprite store, placeholders, pack loader
 - `engine-adapter/` GENESIS Engine adapter and default pack export
 - `core/pursuit.ts` pursuit gauge
 - `world/` depth projection, scenery, course generator (`track.ts`), enemies and shots (`enemies.ts`), all with object pools
 - `chains/` attack state, stats per level, one file per attack kind in `powers/`
-- `profile/` saved profile (coins, equipped chain, levels)
+- `character/` look: layer stack and editing (`appearance.ts`), composition into one picture (`compose.ts`)
+- `profile/` saved profile (coins, equipped chain, levels, look)
 - `dev/` test autopilot (used only by tests and bots)
 - `input/` keyboard, swipe, gamepad, all producing the same actions
 - `render/` builds a shape list from the state; `backends/` draws it (PixiJS or Canvas 2D)
@@ -269,4 +396,4 @@ verticalForgiveness: 0.2,  // was 0.12
 If you move a file, update the `import` lines that point to it; `npm run build` lists any broken one.
 
 ## Not there yet
-Outfits and layer order (step 5), economy, bonuses and end sequence (step 6), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.
+Economy, bonuses, end sequence and vehicle upgrades in the shop (step 6), planes (later), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.

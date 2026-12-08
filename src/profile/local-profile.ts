@@ -1,14 +1,18 @@
 import { CHAIN_IDS, CHAIN_SETTINGS, isChainId, type ChainId } from '../config/chains';
 import { upgradeCost } from '../chains/stats';
+import { copyAppearance, parseAppearance } from '../character/appearance';
+import { DEFAULT_APPEARANCE, type Appearance } from '../config/character';
 
 /**
- * Temporary local profile (coins, chain levels, equipped chain).
+ * Temporary local profile (coins, chain levels, equipped chain, character look).
  * Step 6 replaces its storage with the SharedProfile interface; the functions stay.
  */
 export interface Profile {
   coins: number;
   equipped: ChainId;
   levels: Record<ChainId, number>;
+  /** Character look (step 5). */
+  appearance: Appearance;
 }
 
 export const PROFILE_SETTINGS = {
@@ -22,6 +26,7 @@ export function defaultProfile(): Profile {
     coins: PROFILE_SETTINGS.testCoins,
     equipped: CHAIN_SETTINGS.starter,
     levels: Object.fromEntries(CHAIN_IDS.map((id) => [id, 1])) as Record<ChainId, number>,
+    appearance: copyAppearance(DEFAULT_APPEARANCE),
   };
 }
 
@@ -37,6 +42,7 @@ export function parseProfile(raw: string | null): Profile {
       const level = data.levels?.[id];
       if (typeof level === 'number' && level >= 1) profile.levels[id] = Math.floor(level);
     }
+    profile.appearance = parseAppearance(data.appearance);
   } catch { /* broken save: defaults */ }
   return profile;
 }

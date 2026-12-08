@@ -1,6 +1,9 @@
 import { applyPalette, applySprites, fetchManifest, type PackReport } from './assets/pack-loader';
 import { createPlaceholderStore } from './assets/placeholders';
 import { attackReadiness } from './chains/attack';
+import { layerStack, randomAppearance } from './character/appearance';
+import { composeCharacter } from './character/compose';
+import { CHARACTER_SETTINGS, type Appearance } from './config/character';
 import { chainDef, isChainId } from './config/chains';
 import { PACK } from './config/pack';
 import { RENDER, type BackendName } from './config/render';
@@ -19,8 +22,9 @@ import { DrawList } from './render/draw-list';
 import { buildScene } from './render/scene';
 import { loadProfile, saveProfile, upgradeChain } from './profile/local-profile';
 import { createChainsPanel } from './ui/chains-panel';
+import { createCharacterPanel } from './ui/character-panel';
 import { createHud } from './ui/hud';
-import { fitViewport, type Viewport } from './world/projection';
+import { createCamera, fitViewport, type Viewport } from './world/projection';
 import { createScenery } from './world/scenery';
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
@@ -71,12 +75,17 @@ export async function startApp(): Promise<void> {
   let buildings = createScenery(seed);
   let buildingsSeed = seed;
   const list = new DrawList();
-  const view: Viewport = { width: 0, height: 0, cameraX: 0 };
+  const view: Viewport = { width: 0, height: 0, cameraX: 0, cam: createCamera() };
 
   const ui = document.getElementById('ui')!;
+  /** Draws every character layer into one strip (look or equipped chain changed). */
+  const recompose = (): void => { store.character = composeCharacter(store, layerStack(profile.appearance, profile.equipped)); };
+  recompose();
   const applyLoadout = (): void => {
     session.setLoadout(profile.equipped, profile.levels[profile.equipped]);
     hud.attack.setIcon(store.get(chainDefIcon(profile.equipped)));
+    recompose(); // the worn chain is the equipped chain
+    character.refresh(profile.appearance, profile.equipped);
   };
   const chains = createChainsPanel(ui, store, {
     onEquip: (id) => { profile.equipped = id; saveProfile(profile); applyLoadout(); chains.refresh(profile); },
@@ -86,22 +95,39 @@ export async function startApp(): Promise<void> {
       chains.refresh(profile);
     },
   });
-  // While the chains screen is open, game inputs are ignored.
-  const onAction = (action: Action): void => { if (!chains.isOpen()) session.handle(action); };
+  const setLook = (look: Appearance): void => {
+    profile.appearance = look;
+    saveProfile(profile);
+    recompose();
+    character.refresh(profile.appearance, profile.equipped);
+  };
+  const character = createCharacterPanel(ui, store, {
+    onChange: setLook,
+    onEquipChain: (id) => { profile.equipped = id; saveProfile(profile); applyLoadout(); chains.refresh(profile); },
+    onRandom: () => setLook({ ...randomAppearance(Math.random, profile.appearance), created: profile.appearance.created }),
+    onDone: () => { setLook({ ...profile.appearance, created: true }); character.close(); },
+  });
+  // While a menu screen is open, game inputs are ignored.
+  const menuOpen = (): boolean => chains.isOpen() || character.isOpen();
+  const onAction = (action: Action): void => { if (!menuOpen()) session.handle(action); };
   const hud = createHud(ui, {
     onTogglePause: () => session.handle('pause'),
-    onLocale: (locale) => { saveLocale(locale); hud.setLocale(locale); chains.setLocale(locale); },
+    onLocale: (locale) => { saveLocale(locale); hud.setLocale(locale); chains.setLocale(locale); character.setLocale(locale); },
     onAttack: () => onAction('attack'),
     onOpenChains: () => chains.open(profile),
+    onOpenCharacter: () => character.open(profile.appearance, profile.equipped),
   }, store);
   const locale = loadLocale();
   hud.setLocale(locale);
   chains.setLocale(locale);
+  character.setLocale(locale);
   hud.attack.setIcon(store.get(chainDefIcon(profile.equipped)));
+  // First launch: create the character before the first run.
+  if (CHARACTER_SETTINGS.openCreatorOnFirstLaunch && !profile.appearance.created) character.open(profile.appearance, profile.equipped, true);
 
   bindKeyboard(window, onAction);
   // A tap anywhere starts or restarts the run; the interface lets pointer events through.
-  bindTouch(host, onAction, () => { if (!chains.isOpen()) session.primary(); });
+  bindTouch(host, onAction, () => { if (!menuOpen()) session.primary(); });
   const gamepad = new GamepadReader();
 
   const resize = (): void => {
@@ -137,6 +163,7 @@ export async function startApp(): Promise<void> {
     hud.setPhase(session.phase, session.state.distance);
     hud.setDistance(session.state.distance);
     hud.setGauge(session.state.pursuit.gauge);
+    hud.setFuel(session.state.car);
     hud.attack.setCooldown(attackReadiness(session.state), session.state.attack.cooldown);
     frames += 1;
     fpsTime += elapsed;
@@ -157,11 +184,20 @@ export async function startApp(): Promise<void> {
       __shincao: {
         snapshot: () => ({ phase: session.phase, renderer: renderer.name, ...structuredClone(session.state) }),
         replay: () => session.recorder.export(session.state),
-        autopilot: (useAttacks = false) => (session.phase === 'running' ? autopilot(session.state, useAttacks) : null),
+        autopilot: (useAttacks = false, steal = false) => (session.phase === 'running' ? autopilot(session.state, useAttacks, steal) : null),
         canRestart: () => session.canRestart,
         profile: () => structuredClone(profile),
         chainsOpen: () => chains.isOpen(),
+        characterOpen: () => character.isOpen(),
+        characterStack: () => layerStack(profile.appearance, profile.equipped),
+        /** Colour [r, g, b, a] of the composed character at (x, y) of a frame. */
+        characterPixel: (frame: number, x: number, y: number) => {
+          const c = store.character.image as HTMLCanvasElement;
+          return [...c.getContext('2d')!.getImageData(frame * store.character.frameWidth + x, y, 1, 1).data];
+        },
         assets: () => ({ origins: store.origins(), report }),
+        /** Camera used this frame (blend 0 = run view, 1 = drive view) and the view size. */
+        camera: () => ({ ...view.cam, width: view.width, height: view.height }),
         genesisExport: exportGenesis,
       },
     });

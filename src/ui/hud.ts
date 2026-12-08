@@ -3,6 +3,8 @@ import { PURSUIT } from '../config/pursuit';
 import { RENDER } from '../config/render';
 import { THEME } from '../config/theme';
 import { pursuitLevel } from '../core/pursuit';
+import { VEHICLES } from '../config/vehicles';
+import { fuelLevel, type VehicleState } from '../vehicles/drive';
 import type { Phase } from '../core/session';
 import { LOCALES, translate, type Locale } from '../i18n';
 import { createAttackButton } from './attack-button';
@@ -13,6 +15,7 @@ export interface HudCallbacks {
   onLocale(locale: Locale): void;
   onAttack(): void;
   onOpenChains(): void;
+  onOpenCharacter(): void;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement) {
@@ -42,6 +45,12 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   const bar = element('div', 'gauge-bar', gaugeBody);
   const fill = element('div', 'gauge-fill', bar);
   for (const mark of [PURSUIT.warning, PURSUIT.danger]) element('div', 'gauge-mark', bar).style.left = `${(mark / PURSUIT.max) * 100}%`;
+  // Fuel gauge of the stolen vehicle (it is the ride timer). Only shown while driving.
+  const fuel = element('div', 'fuel', root);
+  const fuelLabel = element('div', 'fuel-label', fuel);
+  const fuelBar = element('div', 'fuel-bar', fuel);
+  const fuelFill = element('div', 'fuel-fill', fuelBar);
+  fuel.hidden = true;
   const pauseButton = element('button', 'hud-pause', top);
   pauseButton.textContent = '❚❚';
 
@@ -51,7 +60,10 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   const help = element('p', '', ready);
   const keys = element('p', '', ready);
   const languages = element('div', 'languages', ready);
-  const chainsButton = element('button', 'open-chains', ready);
+  const menu = element('div', 'menu-buttons', ready);
+  const characterButton = element('button', 'open-character', menu);
+  onPress(characterButton, callbacks.onOpenCharacter);
+  const chainsButton = element('button', 'open-chains', menu);
   onPress(chainsButton, callbacks.onOpenChains);
   const attack = createAttackButton(root, callbacks.onAttack);
 
@@ -90,10 +102,12 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       pausedTitle.textContent = translate(next, 'paused');
       overTitle.textContent = translate(next, 'caught');
       gaugeLabel.textContent = translate(next, 'pursuit');
+      fuelLabel.textContent = translate(next, 'fuel');
       retry.textContent = translate(next, 'retry');
       shownPhase = null;
       resume.textContent = translate(next, 'resume');
       chainsButton.textContent = translate(next, 'chains');
+      characterButton.textContent = translate(next, 'character');
       attack.setLabel(translate(next, 'attack'));
       pauseButton.setAttribute('aria-label', translate(next, 'pause'));
       for (const b of languageButtons) b.setAttribute('aria-pressed', String(b.dataset['locale'] === next));
@@ -122,6 +136,15 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       const level = pursuitLevel(value);
       gauge.dataset['level'] = level;
       root.dataset['level'] = level;
+    },
+    setFuel(car: VehicleState) {
+      fuel.hidden = !car.active;
+      if (!car.active) return;
+      const percent = Math.round(fuelLevel(car) * 1000) / 10;
+      if (fuelFill.dataset['value'] === String(percent)) return;
+      fuelFill.dataset['value'] = String(percent);
+      fuelFill.style.width = `${percent}%`;
+      fuel.dataset['low'] = String(fuelLevel(car) < VEHICLES[car.id].lowFuel);
     },
     attack,
     setDebug(text: string) {

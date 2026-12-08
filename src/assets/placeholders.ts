@@ -2,29 +2,17 @@ import { SPRITE_KEYS, spriteSpec, type SpriteKey } from '../config/assets';
 import { ENEMIES } from '../config/enemies';
 import { OBSTACLES } from '../config/obstacles';
 import { THEME } from '../config/theme';
+import { characterPainters } from './character-placeholders';
+import { box, hex, oval, type Painter } from './paint';
 import { AssetStore, type SpriteAsset } from './store';
 
 /**
  * Temporary drawings made in code. They have the exact frame sizes of the
  * catalog, so they are also the templates exported for GENESIS Engine.
+ * Character pieces are in character-placeholders.ts.
  */
-type Painter = (g: CanvasRenderingContext2D, frame: number, w: number, h: number) => void;
 
-const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
-
-function box(g: CanvasRenderingContext2D, color: number, x: number, y: number, w: number, h: number): void {
-  g.fillStyle = hex(color);
-  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
-
-function oval(g: CanvasRenderingContext2D, color: number, cx: number, cy: number, rx: number, ry: number): void {
-  g.fillStyle = hex(color);
-  g.beginPath();
-  g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  g.fill();
-}
-
-/** Humanoid seen from behind (player) or from the front (agents). */
+/** Humanoid seen from behind (pursuers) or from the front (agents). */
 function person(g: CanvasRenderingContext2D, w: number, h: number, step: number,
   c: { skin: number; hair: number; top: number; legs: number; shoes: number; detail: number }, front: boolean): void {
   const lift = h * 0.06;
@@ -43,29 +31,8 @@ function person(g: CanvasRenderingContext2D, w: number, h: number, step: number,
   else oval(g, c.hair, w * 0.5, h * 0.1, w * 0.25, h * 0.08);
 }
 
-const PLAYER_COLORS = () => ({
-  skin: THEME.colors.playerSkin, hair: THEME.colors.playerHair, top: THEME.colors.playerBody,
-  legs: THEME.colors.playerPants, shoes: THEME.colors.playerShoes, detail: THEME.colors.chain,
-});
-
 const painters: Partial<Record<SpriteKey, Painter>> = {
-  player(g, frame, w, h) {
-    const c = PLAYER_COLORS();
-    if (frame <= 3) person(g, w, h, [1, 0.3, -1, -0.3][frame]!, c, false);
-    else if (frame === 4) {
-      // Jump: legs tucked.
-      g.save(); g.translate(0, -h * 0.04); person(g, w, h * 0.92, 0, c, false); g.restore();
-    } else if (frame === 5) {
-      // Slide: low and wide.
-      box(g, c.shoes, w * 0.1, h * 0.88, w * 0.8, h * 0.12);
-      box(g, c.legs, w * 0.14, h * 0.8, w * 0.72, h * 0.1);
-      box(g, c.top, w * 0.06, h * 0.64, w * 0.88, h * 0.18);
-      box(g, c.detail, w * 0.32, h * 0.64, w * 0.36, h * 0.03);
-      oval(g, c.hair, w * 0.5, h * 0.6, w * 0.24, h * 0.07);
-    } else {
-      g.save(); g.translate(w / 2, h); g.rotate(-0.18); g.translate(-w / 2, -h); person(g, w, h, 0, c, false); g.restore();
-    }
-  },
+  ...characterPainters,
   'obstacle.barrier'(g, _f, w, h) {
     const o = OBSTACLES.barrier;
     box(g, THEME.colors.post, w * 0.06, h * 0.3, w * 0.07, h * 0.7);
@@ -101,6 +68,16 @@ const painters: Partial<Record<SpriteKey, Painter>> = {
     box(g, 0x0a0a0a, w * 0.1, h * 0.86, w * 0.2, h * 0.14);
     box(g, 0x0a0a0a, w * 0.7, h * 0.86, w * 0.2, h * 0.14);
   },
+  'obstacle.roadblock'(g, _f, w, h) {
+    const o = OBSTACLES.roadblock;
+    // Concrete block, wider at the base, with hazard stripes.
+    g.fillStyle = hex(o.color);
+    g.beginPath(); g.moveTo(w * 0.1, 0); g.lineTo(w * 0.9, 0); g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.fill();
+    for (let i = 0; i < 5; i += 1) box(g, o.stripe, w * (0.08 + i * 0.19), h * 0.12, w * 0.09, h * 0.16);
+    box(g, 0x6a6c8c, 0, h * 0.86, w, h * 0.14);
+  },
+  'obstacle.parked_car'(g, _f, w, h) { carFromBehind(g, w, h, OBSTACLES.parked.color, false, 0); },
+  'vehicle.car'(g, frame, w, h) { carFromBehind(g, w, h, OBSTACLES.parked.color, true, frame); },
   'enemy.agent'(g, frame, w, h) {
     const e = ENEMIES.agent;
     person(g, w, h, frame === 0 ? 1 : -1, { skin: THEME.colors.playerSkin, hair: e.color, top: e.color, legs: e.color, shoes: 0x050505, detail: e.accent }, true);
@@ -181,6 +158,24 @@ const painters: Partial<Record<SpriteKey, Painter>> = {
     oval(g, 0xffffff, w * 0.56, h * 0.44, w * 0.05, h * 0.05);
   },
 };
+
+/** Car seen from behind: body, rear window, rear lights, wheels. `driving` adds exhaust puffs. */
+function carFromBehind(g: CanvasRenderingContext2D, w: number, h: number, color: number, driving: boolean, frame: number): void {
+  box(g, 0x0a0a0a, w * 0.08, h * 0.78, w * 0.2, h * 0.22);
+  box(g, 0x0a0a0a, w * 0.72, h * 0.78, w * 0.2, h * 0.22);
+  box(g, color, w * 0.18, h * 0.12, w * 0.64, h * 0.3);
+  box(g, 0x7fd8ff, w * 0.24, h * 0.17, w * 0.52, h * 0.2);
+  box(g, color, w * 0.04, h * 0.4, w * 0.92, h * 0.42);
+  box(g, THEME.colors.systemEye, w * 0.07, h * 0.5, w * 0.16, h * 0.08);
+  box(g, THEME.colors.systemEye, w * 0.77, h * 0.5, w * 0.16, h * 0.08);
+  box(g, 0xf2f2f7, w * 0.38, h * 0.62, w * 0.24, h * 0.08);
+  box(g, OBSTACLES.parked.stripe, w * 0.04, h * 0.44, w * 0.92, h * 0.03);
+  if (driving) {
+    g.globalAlpha = 0.6;
+    oval(g, 0xc4c4d0, w * 0.3, h * (0.88 - frame * 0.04), w * (0.06 + frame * 0.03), h * 0.05);
+    g.globalAlpha = 1;
+  }
+}
 
 /** Chain links in a circle with a coloured pendant. */
 function chainIcon(g: CanvasRenderingContext2D, w: number, h: number, color: number, gem: number): void {

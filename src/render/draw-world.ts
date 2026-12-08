@@ -1,5 +1,4 @@
 import type { AssetStore } from '../assets/store';
-import { CAMERA } from '../config/camera';
 import { LANES } from '../config/lanes';
 import { SCENERY } from '../config/scenery';
 import { THEME } from '../config/theme';
@@ -56,15 +55,16 @@ export function drawWorld(list: DrawList, view: Viewport, store: AssetStore, bui
   const c = THEME.colors;
   const len = SCENERY.segmentLength;
   const half = (LANES.count * LANES.width) / 2;
-  const first = Math.floor((distance + CAMERA.nearDepth) / len);
-  const last = Math.floor((distance + CAMERA.farDepth) / len);
+  const { nearDepth, farDepth } = view.cam;
+  const first = Math.floor((distance + nearDepth) / len);
+  const last = Math.floor((distance + farDepth) / len);
 
-  groundStrip(list, view, c.road, -half, half, CAMERA.nearDepth, CAMERA.farDepth);
+  groundStrip(list, view, c.road, -half, half, nearDepth, farDepth);
 
   for (let segment = last; segment >= first; segment -= 1) {
     const start = segment * len - distance;
-    const zNear = Math.max(CAMERA.nearDepth, start);
-    const zFar = Math.min(CAMERA.farDepth, start + len * 0.8);
+    const zNear = Math.max(nearDepth, start);
+    const zFar = Math.min(farDepth, start + len * 0.8);
     if (zFar <= zNear) continue;
     if (segment % 2 === 0) groundStrip(list, view, c.roadStripe, -half, half, zNear, zFar);
     for (let line = 0; line <= LANES.count; line += 1) {

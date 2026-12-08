@@ -4,11 +4,6 @@
   "game": "shin-cao-runners",
   "palette": {},
   "sprites": {
-    "player": {
-      "file": "player.png",
-      "frameWidth": 96,
-      "frameHeight": 160
-    },
     "obstacle.barrier": {
       "file": "obstacle_barrier.png",
       "frameWidth": 160,
@@ -28,6 +23,16 @@
       "file": "obstacle_van.png",
       "frameWidth": 160,
       "frameHeight": 192
+    },
+    "obstacle.roadblock": {
+      "file": "obstacle_roadblock.png",
+      "frameWidth": 160,
+      "frameHeight": 160
+    },
+    "obstacle.parked_car": {
+      "file": "obstacle_parked_car.png",
+      "frameWidth": 160,
+      "frameHeight": 160
     },
     "enemy.agent": {
       "file": "enemy_agent.png",
@@ -74,6 +79,11 @@
       "frameWidth": 96,
       "frameHeight": 160
     },
+    "vehicle.car": {
+      "file": "vehicle_car.png",
+      "frameWidth": 160,
+      "frameHeight": 144
+    },
     "scenery.facade_a": {
       "file": "scenery_facade_a.png",
       "frameWidth": 128,
@@ -108,6 +118,126 @@
       "file": "ui_pursuit_icon.png",
       "frameWidth": 64,
       "frameHeight": 64
+    },
+    "layer.body.base": {
+      "file": "layer_body_base.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.mouth.smile": {
+      "file": "layer_mouth_smile.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.mouth.neutral": {
+      "file": "layer_mouth_neutral.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.eyes.round": {
+      "file": "layer_eyes_round.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.eyes.sharp": {
+      "file": "layer_eyes_sharp.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.brows.straight": {
+      "file": "layer_brows_straight.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.brows.arched": {
+      "file": "layer_brows_arched.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.hair.short": {
+      "file": "layer_hair_short.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.hair.afro": {
+      "file": "layer_hair_afro.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.hair.braids": {
+      "file": "layer_hair_braids.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.shoes.sneakers": {
+      "file": "layer_shoes_sneakers.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.shoes.boots": {
+      "file": "layer_shoes_boots.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.pants.jeans": {
+      "file": "layer_pants_jeans.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.pants.cargo": {
+      "file": "layer_pants_cargo.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.pants.shorts": {
+      "file": "layer_pants_shorts.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.shirt.tee": {
+      "file": "layer_shirt_tee.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.shirt.hoodie": {
+      "file": "layer_shirt_hoodie.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.shirt.tank": {
+      "file": "layer_shirt_tank.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.chain.spark": {
+      "file": "layer_chain_spark.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.chain.breaker": {
+      "file": "layer_chain_breaker.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.chain.phantom": {
+      "file": "layer_chain_phantom.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.accessory.cap": {
+      "file": "layer_accessory_cap.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.accessory.headphones": {
+      "file": "layer_accessory_headphones.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
+    "layer.accessory.glasses": {
+      "file": "layer_accessory_glasses.png",
+      "frameWidth": 96,
+      "frameHeight": 160
     }
   }
 }

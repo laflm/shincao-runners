@@ -16,10 +16,13 @@ export interface PlayerState {
   jumpBuffer: number;
   /** Slide requested in mid-air: starts on landing. */
   slideQueued: boolean;
+  /** Seconds of side bump left (drawing shake) and its direction (-1 left, 1 right). */
+  bump: number;
+  bumpDir: number;
 }
 
 export function createPlayer(): PlayerState {
-  return { lane: LANES.start, x: LANES.start, y: 0, vy: 0, slide: 0, jumpBuffer: 0, slideQueued: false };
+  return { lane: LANES.start, x: LANES.start, y: 0, vy: 0, slide: 0, jumpBuffer: 0, slideQueued: false, bump: 0, bumpDir: 0 };
 }
 
 export const isAirborne = (p: PlayerState): boolean => p.y > 0 || p.vy > 0;
@@ -35,14 +38,23 @@ function jump(p: PlayerState): void {
   p.slideQueued = false;
 }
 
-export function applyPlayerAction(p: PlayerState, action: MoveAction): void {
+/** What an action did: 'edge' = the player pushed against the side of the road. */
+export type ActionResult = 'edge' | null;
+
+/** Changes lane, or reports an edge bump when there is no lane on that side. */
+function changeLane(p: PlayerState, step: -1 | 1): ActionResult {
+  const target = p.lane + step;
+  if (target < 0 || target > LANES.count - 1) return 'edge';
+  p.lane = target;
+  return null;
+}
+
+export function applyPlayerAction(p: PlayerState, action: MoveAction): ActionResult {
   switch (action) {
     case 'left':
-      p.lane = Math.max(0, p.lane - 1);
-      break;
+      return changeLane(p, -1);
     case 'right':
-      p.lane = Math.min(LANES.count - 1, p.lane + 1);
-      break;
+      return changeLane(p, 1);
     case 'jump':
       if (isAirborne(p)) {
         p.jumpBuffer = MOVEMENT.jumpBufferTime;
@@ -59,9 +71,17 @@ export function applyPlayerAction(p: PlayerState, action: MoveAction): void {
     default:
       break; // 'attack' is handled by src/chains
   }
+  return null;
+}
+
+/** Starts the bump shake (drawing only, see src/config/side-collisions.ts). */
+export function startBump(p: PlayerState, dir: number, seconds: number): void {
+  p.bump = seconds;
+  p.bumpDir = dir;
 }
 
 export function updatePlayer(p: PlayerState, dt: number): void {
+  p.bump = Math.max(0, p.bump - dt);
   const move = dt / MOVEMENT.laneChangeTime;
   const gap = p.lane - p.x;
   p.x = Math.abs(gap) <= move ? p.lane : p.x + Math.sign(gap) * move;

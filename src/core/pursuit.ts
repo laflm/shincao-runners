@@ -26,6 +26,13 @@ export function registerHit(p: PursuitState, amount: number, source: string): bo
   return true;
 }
 
+/** Small knock (edge bump): adds a scaled penalty without the protection time of a real hit. */
+export function registerBump(p: PursuitState, amount: number): void {
+  if (p.invulnerable > 0 || amount <= 0) return;
+  p.gauge = Math.min(PURSUIT.max, p.gauge + amount * PURSUIT.penaltyScale);
+  p.calm = 0;
+}
+
 /** Pushes the agents back (enemy hit from afar, bonus). */
 export function pushBack(p: PursuitState, amount: number): void {
   p.gauge = Math.max(0, p.gauge - amount);

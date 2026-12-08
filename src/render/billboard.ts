@@ -1,4 +1,4 @@
-import type { AssetStore } from '../assets/store';
+import type { AssetStore, SpriteAsset } from '../assets/store';
 import { spriteSpec, type SpriteKey } from '../config/assets';
 import { project, type Projected, type Viewport } from '../world/projection';
 import type { DrawList } from './draw-list';
@@ -16,11 +16,16 @@ export function animationFrame(key: SpriteKey, animation: string, time: number):
 export function drawBillboard(list: DrawList, view: Viewport, store: AssetStore, key: SpriteKey,
   frame: number, x: number, y: number, z: number, alpha = 1): void {
   const spec = spriteSpec(key);
-  const [ww, wh] = spec.worldSize ?? [1, 1];
+  drawStanding(list, view, store.get(key), spec.anchor, spec.worldSize ?? [1, 1], frame, x, y, z, alpha);
+}
+
+/** Same as drawBillboard for an asset outside the catalog (the composed character). */
+export function drawStanding(list: DrawList, view: Viewport, asset: SpriteAsset, anchor: readonly [number, number],
+  worldSize: readonly [number, number], frame: number, x: number, y: number, z: number, alpha = 1): void {
   project(view, x, y, z, at);
-  const w = ww * at.unit;
-  const h = wh * at.unit;
-  list.sprite(store.get(key), frame, at.x - w * spec.anchor[0], at.y - h * spec.anchor[1], w, h, alpha);
+  const w = worldSize[0] * at.unit;
+  const h = worldSize[1] * at.unit;
+  list.sprite(asset, frame, at.x - w * anchor[0], at.y - h * anchor[1], w, h, alpha);
 }
 
 /** Dark ellipse on the ground under an object. */

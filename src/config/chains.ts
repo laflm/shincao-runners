@@ -44,6 +44,8 @@ export interface ChainDef {
   /** Pictures (GENESIS Engine keys). */
   icon: SpriteKey;
   projectileSprite: SpriteKey | null;
+  /** The chain as worn by the character (layer "chain", see src/config/character.ts). */
+  wearSprite: SpriteKey;
 }
 
 export const CHAINS = {
@@ -53,7 +55,7 @@ export const CHAINS = {
     growth: { power: 0.25, range: 0.08, cooldown: -0.08, duration: 0 },
     maxLevel: 5, upgradeCosts: [200, 400, 800, 1600],
     projectileSpeed: 30, destroysObstacles: false, breaksShield: false, dashEnemyEffect: 'pass',
-    icon: 'icon.chain_spark', projectileSprite: 'projectile.spark',
+    icon: 'icon.chain_spark', projectileSprite: 'projectile.spark', wearSprite: 'layer.chain.spark',
   },
   breaker: {
     rarity: 'rare', price: 1500, attack: 'projectile',
@@ -61,7 +63,7 @@ export const CHAINS = {
     growth: { power: 0.25, range: 0.08, cooldown: -0.08, duration: 0 },
     maxLevel: 5, upgradeCosts: [300, 600, 1200, 2400],
     projectileSpeed: 24, destroysObstacles: true, breaksShield: true, dashEnemyEffect: 'pass',
-    icon: 'icon.chain_breaker', projectileSprite: 'projectile.breaker',
+    icon: 'icon.chain_breaker', projectileSprite: 'projectile.breaker', wearSprite: 'layer.chain.breaker',
   },
   phantom: {
     rarity: 'epic', price: 3000, attack: 'dash',
@@ -69,7 +71,7 @@ export const CHAINS = {
     growth: { power: 0, range: 0.1, cooldown: -0.08, duration: 0.1 },
     maxLevel: 5, upgradeCosts: [400, 800, 1600, 3200],
     projectileSpeed: 0, destroysObstacles: false, breaksShield: true, dashEnemyEffect: 'defeat',
-    icon: 'icon.chain_phantom', projectileSprite: null,
+    icon: 'icon.chain_phantom', projectileSprite: null, wearSprite: 'layer.chain.phantom',
   },
 } satisfies Record<string, ChainDef>;
 

@@ -8,27 +8,35 @@ import { autopilot } from '../../src/dev/autopilot';
 import { findObstacleHit } from '../../src/entities/collision';
 import { applyPlayerAction, createPlayer, updatePlayer } from '../../src/entities/player';
 import type { MoveAction } from '../../src/input/actions';
-import { createBulletPool, createEnemyPool, updateEnemies } from '../../src/world/enemies';
-import { createObstaclePool, createTrack, updateTrack, type Obstacle } from '../../src/world/track';
+import { createEnemyPool } from '../../src/world/enemies';
+import { createObstaclePool, createTrack, generateRow, type Obstacle } from '../../src/world/track';
+import { speedAt } from '../../src/core/speed';
 
 const findCollision = (p: Parameters<typeof findObstacleHit>[0], pool: Obstacle[], d: number) => findObstacleHit(p, pool, d)?.kind ?? null;
 
 const layout = (s: GameState) =>
   [...s.obstacles, ...s.enemies].filter((o) => o.active).map((o) => `${o.kind}@${o.lane}:${o.z.toFixed(3)}`).sort();
 
-/** Runs a whole course and returns every obstacle row ever created. */
+/** Generates the rows of a course one by one (in order) with their lanes and arrival time. */
 function collectRows(seed: number, distance: number) {
   const track = createTrack(seed, true);
   const pool = createObstaclePool();
   const enemies = createEnemyPool();
-  const bullets = createBulletPool();
-  const rows = new Map<number, Set<number>>();
-  for (let d = 0; d < distance; d += 0.5) {
-    updateTrack(track, pool, enemies, d);
-    updateEnemies(enemies, bullets, d, 0); // recycling only: enemies stay where they spawned
-    for (const o of [...pool, ...enemies]) if (o.active) (rows.get(o.z) ?? rows.set(o.z, new Set()).get(o.z)!).add(o.lane);
+  const rows: { z: number; t: number; lanes: Set<number> }[] = [];
+  let t = 0;
+  let prev = track.nextZ;
+  while (track.nextZ < distance) {
+    for (const o of pool) o.active = false;
+    for (const e of enemies) e.active = false;
+    const z = track.nextZ;
+    t += (z - prev) / speedAt(prev);
+    prev = z;
+    generateRow(track, pool, enemies, z);
+    const lanes = new Set<number>();
+    for (const o of [...pool, ...enemies]) if (o.active) lanes.add(o.lane);
+    rows.push({ z, t, lanes }); // an empty row still lets the player move one lane
   }
-  return [...rows.entries()].sort((x, y) => x[0] - y[0]);
+  return rows;
 }
 
 describe('course generation', () => {
@@ -40,9 +48,9 @@ describe('course generation', () => {
     for (const seed of [1, 2, 3, 2026]) {
       const rows = collectRows(seed, 4000);
       expect(rows.length).toBeGreaterThan(100);
-      expect(rows[0]![0]).toBeGreaterThanOrEqual(TRACK.safeStart);
+      expect(rows[0]!.z).toBeGreaterThanOrEqual(TRACK.safeStart);
       let reachable = new Set(Array.from({ length: LANES.count }, (_, i) => i));
-      for (const [, lanes] of rows) {
+      for (const { lanes } of rows) {
         expect(lanes.size).toBeLessThan(LANES.count);
         const next = new Set<number>();
         for (const lane of reachable) for (const l of [lane - 1, lane, lane + 1]) if (l >= 0 && l < LANES.count && !lanes.has(l)) next.add(l);
@@ -51,13 +59,13 @@ describe('course generation', () => {
       }
     }
   });
-  it('makes rows closer when the run goes on', () => {
-    const rows = collectRows(5, 4000);
-    const early = rows[3]![0] - rows[2]![0];
-    const late = rows[rows.length - 2]![0] - rows[rows.length - 3]![0];
-    expect(late).toBeGreaterThan(0);
-    expect(early).toBeGreaterThan(0);
-    expect(rows.filter(([z]) => z > 3000).length).toBeGreaterThan(rows.filter(([z]) => z < 1000).length);
+  it('makes rows come more often (per second) when the run goes on', () => {
+    const rows = collectRows(5, 6000);
+    const rate = (from: number, to: number) => {
+      const inside = rows.filter((r) => r.z >= from && r.z < to);
+      return inside.length / (inside[inside.length - 1]!.t - inside[0]!.t);
+    };
+    expect(rate(4000, 6000)).toBeGreaterThan(rate(TRACK.safeStart, 1000));
   });
   it('never creates objects during the run (pool) and can be turned off', () => {
     const s = createState(9);
@@ -146,7 +154,8 @@ describe('full runs', () => {
       }
       const hit = s.pursuit.hits > 0 ? `seed ${seed * 101} hit ${s.pursuit.lastHit} at ${Math.round(s.distance)} m` : 'ok';
       expect(hit).toBe('ok');
-      expect(jumps >= 5 && slides >= 5 && moves >= 4).toBe(true);
+      // Walls (src/config/pacing.ts) make lane changes the main move; jumps and slides still happen.
+      expect(jumps >= 3 && slides >= 3 && moves >= 20).toBe(true);
     }
   });
   it('obstacle kinds keep their rule: jump obstacles are low, slide obstacles are high, blocks are tall', () => {

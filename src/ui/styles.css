@@ -82,6 +82,36 @@ button { pointer-events: auto; font: inherit; color: inherit; background: #1c183
 .open-chains { pointer-events: auto; flex: none; margin-top: 4px; padding: 10px 24px; }
 .panel.chains .close { flex: none; min-width: 160px; padding: 0 32px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); }
 
+/* Start screen menu buttons. */
+.menu-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.open-character { pointer-events: auto; flex: none; margin-top: 4px; padding: 10px 24px; min-height: 44px; font-weight: 700; }
+
+/* Character screen (creation and customization). */
+.panel.character { z-index: 20; pointer-events: auto; justify-content: flex-start; overflow-y: auto; background: #070512; gap: 10px; padding-top: calc(20px + env(safe-area-inset-top)); }
+.char-previews { position: sticky; top: calc(-20px - env(safe-area-inset-top)); z-index: 1; display: flex; gap: 16px; align-items: flex-end; justify-content: center; width: 100%; padding: 6px 0; background: #070512; box-shadow: 0 8px 12px -8px #000; }
+.preview-front { width: 108px; height: 180px; image-rendering: pixelated; background: radial-gradient(#1c1836, transparent 70%); }
+.preview-back { width: 72px; height: 120px; image-rendering: pixelated; opacity: .9; }
+.char-list { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 360px; }
+.char-row, .tint-row { display: flex; align-items: center; gap: 8px; background: #1c183699; border: 1px solid #ffffff22; border-radius: 10px; padding: 4px 8px; }
+.char-label { flex: 1; text-align: left; font-size: 13px; opacity: .85; }
+.char-value { min-width: 110px; text-align: center; font-weight: 700; font-size: 14px; }
+.char-row button { width: 44px; height: 40px; font-size: 22px; font-weight: 800; }
+.tint-row { flex-wrap: wrap; }
+.swatches { display: flex; gap: 6px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ffffff44; padding: 0; }
+.swatch[aria-pressed='true'] { border-color: var(--neon); box-shadow: 0 0 8px var(--neon); }
+.char-actions { display: flex; gap: 8px; width: 100%; max-width: 360px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.char-actions button { flex: 1; min-height: 48px; font-weight: 800; }
+.char-actions .done { background: var(--neon); color: #0d0a1f; }
+
+/* Fuel gauge of the stolen vehicle (src/ui/hud.ts). */
+.fuel { position: absolute; left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top)); width: 60%; max-width: 280px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.fuel[hidden] { display: none; }
+.fuel-label { font-weight: 800; font-size: 13px; color: #ffd34d; text-shadow: 0 1px 2px #000; }
+.fuel-bar { flex: 1; height: 12px; border-radius: 6px; background: #0d0a1fcc; border: 1px solid #ffd34d88; overflow: hidden; }
+.fuel-fill { height: 100%; width: 100%; background: #ffd34d; }
+.fuel[data-low='true'] .fuel-fill { background: var(--danger); animation: blink .3s infinite alternate; }
+
 /* Boot guard message (index.html): shown only if the game could not start. */
 #boot-error { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: #05040b; color: #f2f2f7; font-family: system-ui, sans-serif; }
 #boot-error[hidden] { display: none; }
