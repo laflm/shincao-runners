@@ -13,6 +13,8 @@ export interface ObstacleDef {
   avoid: Avoid;
   /** Pursuit gauge added when the player hits it. */
   penalty: number;
+  /** Speed towards the player on top of the running speed (units/s). 0 = still. */
+  approachSpeed: number;
   /** Height of the lower and upper edges, in world units. */
   bottom: number;
   top: number;
@@ -30,10 +32,10 @@ export interface ObstacleDef {
 }
 
 export const OBSTACLES = {
-  barrier: { sprite: 'obstacle.barrier', penalty: 25, avoid: 'jump', bottom: 0, top: 0.9, length: 0.4, width: 0.9, weight: 3, minDistance: 0, color: 0xff2d55, stripe: 0xf2f2f7 },
-  cone: { sprite: 'obstacle.cone', penalty: 20, avoid: 'jump', bottom: 0, top: 0.7, length: 0.5, width: 0.5, weight: 2, minDistance: 0, color: 0xff8a1f, stripe: 0xf2f2f7 },
-  sign: { sprite: 'obstacle.sign', penalty: 25, avoid: 'slide', bottom: 1.05, top: 2.5, length: 0.25, width: 0.95, weight: 3, minDistance: 60, color: 0x37f2c8, stripe: 0x0d0a1f },
-  van: { sprite: 'obstacle.van', penalty: 35, avoid: 'block', bottom: 0, top: 2.3, length: 1.4, width: 0.9, weight: 2, minDistance: 150, color: 0x3a3f66, stripe: 0xffd34d },
+  barrier: { sprite: 'obstacle.barrier', approachSpeed: 0, penalty: 25, avoid: 'jump', bottom: 0, top: 0.9, length: 0.4, width: 0.9, weight: 3, minDistance: 0, color: 0xff2d55, stripe: 0xf2f2f7 },
+  cone: { sprite: 'obstacle.cone', approachSpeed: 0, penalty: 20, avoid: 'jump', bottom: 0, top: 0.7, length: 0.5, width: 0.5, weight: 2, minDistance: 0, color: 0xff8a1f, stripe: 0xf2f2f7 },
+  sign: { sprite: 'obstacle.sign', approachSpeed: 0, penalty: 25, avoid: 'slide', bottom: 1.05, top: 2.5, length: 0.25, width: 0.95, weight: 3, minDistance: 60, color: 0x37f2c8, stripe: 0x0d0a1f },
+  van: { sprite: 'obstacle.van', approachSpeed: 9, penalty: 35, avoid: 'block', bottom: 0, top: 2.3, length: 1.4, width: 0.9, weight: 2, minDistance: 150, color: 0x3a3f66, stripe: 0xffd34d },
 } satisfies Record<string, ObstacleDef>;
 
 export type ObstacleKind = keyof typeof OBSTACLES;

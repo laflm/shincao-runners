@@ -1,7 +1,7 @@
 # Shin Cao Runners
 
 2D infinite runner (portrait, mobile first) in the Shincao World / GENESIS ARCADE universe.
-Stack: TypeScript (strict), Vite, PixiJS. Current state: **step 3 of 8** (core, seeded obstacles, System agents and shots, pursuit gauge, capture and restart; all graphics editable with GENESIS Engine).
+Stack: TypeScript (strict), Vite, PixiJS. Current state: **step 4 of 8** (core, random courses, cars rushing at you, System agents and shots, pursuit gauge, capture and restart, Shincao chains with attacks and upgrades; all graphics editable with GENESIS Engine).
 
 ## Install and run
 Needs Node.js 20 or later.
@@ -16,18 +16,16 @@ npm run genesis  # build + GENESIS Engine files (genesis/adapter.json, genesis/d
 ```
 
 ## Controls
-| | Left / right | Jump | Slide | Pause |
-|---|---|---|---|---|
-| Touch | swipe ← → | swipe ↑ | swipe ↓ | on-screen button |
-| Keyboard (AZERTY) | Q / D or arrows | Z, ↑, space | S, ↓ | M, Esc |
-| Gamepad | stick / d-pad | A or up | B or down | Start |
+| | Left / right | Jump | Slide | Chain attack | Pause |
+|---|---|---|---|---|---|
+| Touch | swipe ← → | swipe ↑ | swipe ↓ | round button (bottom right) | on-screen button |
+| Keyboard (AZERTY) | Q / D or arrows | Z, ↑, space | S, ↓ | J | M, Esc |
+| Gamepad | stick / d-pad | A or up | B or down | X or right trigger | Start |
 
 ## Deploy to GitHub Pages
-1. Create a repository, push this folder.
-2. `npm run build`
-3. Publish the content of `dist/` (for example on a `gh-pages` branch), then in Settings > Pages select it.
+Automatic: the workflow `.github/workflows/deploy-pages.yml` builds and publishes the game at every push. One-time setup: put the content of this folder (with `.github`) at the root of the repository, then **Settings > Pages > Source: GitHub Actions**. Full steps and troubleshooting: `docs/DEPLOY_GITHUB_PAGES.md`.
 
-The build uses relative paths. A fixed base can be set with `BASE_PATH=/my-repo/ npm run build`.
+Publishing the repository as is (Source: "Deploy from a branch") shows the unbuilt source: the game cannot start and a message says so.
 
 ## Offline check (no npm access)
 `node tools/offline/run.mjs` needs only esbuild. It runs the tests with a small Vitest stand-in and builds a Canvas 2D version in `dist-offline/`.

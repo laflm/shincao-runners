@@ -14,6 +14,38 @@
         <div id="ui"></div>
       </div>
     </main>
+    <!--
+      Boot guard: if the game has not started after a few seconds (most often because the
+      page is the unbuilt source, e.g. GitHub Pages serving the repository as is), show a
+      readable message instead of a black screen. See docs/DEPLOY_GITHUB_PAGES.md.
+    -->
+    <div id="boot-error" hidden></div>
+    <script>
+      (function () {
+        var TEXT = {
+          fr: ['Le jeu n’a pas démarré.', 'Cette page est le code source non construit. Sur GitHub : Settings > Pages > Source : « GitHub Actions », puis attends la fin du déploiement (onglet Actions).', 'Erreur au démarrage :'],
+          en: ['The game did not start.', 'This page is the unbuilt source. On GitHub: Settings > Pages > Source: "GitHub Actions", then wait for the deployment to finish (Actions tab).', 'Startup error:'],
+          es: ['El juego no se ha iniciado.', 'Esta página es el código fuente sin compilar. En GitHub: Settings > Pages > Source: «GitHub Actions» y espera a que termine el despliegue (pestaña Actions).', 'Error al iniciar:'],
+          ko: ['게임이 시작되지 않았습니다.', '이 페이지는 빌드되지 않은 소스입니다. GitHub: Settings > Pages > Source: "GitHub Actions" 선택 후 배포가 끝날 때까지 기다리세요 (Actions 탭).', '시작 오류:'],
+          ja: ['ゲームが起動しませんでした。', 'このページはビルド前のソースです。GitHub：Settings > Pages > Source で「GitHub Actions」を選び、デプロイ完了を待ってください（Actions タブ）。', '起動エラー：']
+        };
+        var lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+        var t = TEXT[lang] || TEXT.en;
+        function show(detail) {
+          if (window.__shincaoStarted) return;
+          var box = document.getElementById('boot-error');
+          if (!box || !box.hidden) return;
+          var unbuilt = !!document.querySelector('script[src$="main.ts"]');
+          box.innerHTML = '';
+          var h = document.createElement('h1'); h.textContent = t[0]; box.appendChild(h);
+          var p = document.createElement('p'); p.textContent = unbuilt ? t[1] : t[2] + ' ' + (detail || '?'); box.appendChild(p);
+          box.dataset.reason = unbuilt ? 'unbuilt' : 'error';
+          box.hidden = false;
+        }
+        window.__shincaoBootError = function (error) { show(String(error && error.message || error)); };
+        setTimeout(function () { show(); }, 10000);
+      })();
+    </script>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -107,13 +107,23 @@ function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[], dist
       continue;
     }
     const kind = pickKind(track, z);
-    spawn(pool, kind, lane, z);
+    // Same rule for moving obstacles (cars driving at the player).
+    const carLead = (obstacleDef(kind).approachSpeed * Math.max(0, z - distance)) / speedAt(z);
+    spawn(pool, kind, lane, z + carLead);
     rowLength = Math.max(rowLength, obstacleDef(kind).length);
   }
   // The gap is measured in time so that it stays fair at any speed.
   track.nextZ = z + rowLength + speedAt(z) * mix(TRACK.rowGapStart, TRACK.rowGapEnd, d);
   track.rows += 1;
   return true;
+}
+
+/** Moves the obstacles that drive towards the player (cars). */
+export function moveObstacles(pool: Obstacle[], dt: number): void {
+  for (const o of pool) {
+    const speed = obstacleDef(o.kind).approachSpeed;
+    if (o.active && speed > 0 && !o.hit) o.z -= speed * dt;
+  }
 }
 
 /** Recycles obstacles left behind and generates rows ahead. Deterministic. */

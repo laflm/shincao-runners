@@ -10,8 +10,10 @@ export interface Enemy {
   hp: number;
   /** Seconds until the next shot. */
   cooldown: number;
-  /** Already touched the player (passes through, drawn faded). */
+  /** Already touched the player or knocked out (passes through, drawn faded). */
   hit: boolean;
+  /** Knocked out by a chain attack. */
+  defeated: boolean;
 }
 
 export interface Bullet {
@@ -23,7 +25,7 @@ export interface Bullet {
 const FIRST = Object.keys(ENEMIES)[0] as EnemyKind;
 
 export const createEnemyPool = (): Enemy[] =>
-  Array.from({ length: TRACK.enemyPoolSize }, () => ({ active: false, kind: FIRST, lane: 0, z: 0, hp: 0, cooldown: 0, hit: false }));
+  Array.from({ length: TRACK.enemyPoolSize }, () => ({ active: false, kind: FIRST, lane: 0, z: 0, hp: 0, cooldown: 0, hit: false, defeated: false }));
 
 export const createBulletPool = (): Bullet[] =>
   Array.from({ length: TRACK.bulletPoolSize }, () => ({ active: false, lane: 0, z: 0 }));
@@ -38,7 +40,7 @@ export function spawnEnemy(pool: Enemy[], kind: EnemyKind, lane: number, z: numb
   for (const e of pool) {
     if (e.active) continue;
     const def = enemyDef(kind);
-    Object.assign(e, { active: true, kind, lane, z, hp: def.hp, cooldown: 0.3, hit: false });
+    Object.assign(e, { active: true, kind, lane, z, hp: def.hp, cooldown: 0.3, hit: false, defeated: false });
     return;
   }
 }

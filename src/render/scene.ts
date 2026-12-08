@@ -3,6 +3,7 @@ import { CAMERA } from '../config/camera';
 import type { GameState } from '../core/state';
 import { laneToWorld, type Viewport } from '../world/projection';
 import type { Building } from '../world/scenery';
+import { drawDashAura } from './draw-attacks';
 import { drawBackground } from './draw-background';
 import { drawEntities } from './draw-entities';
 import type { DrawList } from './draw-list';
@@ -18,6 +19,7 @@ export function buildScene(list: DrawList, view: Viewport, state: GameState, bui
   drawWorld(list, view, store, buildings, state.distance);
   drawEntities(list, view, store, state, false);
   drawPlayer(list, view, store, state);
+  drawDashAura(list, view, store, state);
   drawEntities(list, view, store, state, true);
   drawPursuers(list, view, store, state);
 }

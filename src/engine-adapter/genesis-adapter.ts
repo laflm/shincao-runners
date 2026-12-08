@@ -1,4 +1,5 @@
 import { SPRITE_KEYS, spriteSpec, type SpriteKey } from '../config/assets';
+import { CHAINS } from '../config/chains';
 import { ENEMIES } from '../config/enemies';
 import { OBSTACLES } from '../config/obstacles';
 import { THEME } from '../config/theme';
@@ -38,6 +39,7 @@ export function buildAdapter() {
     entities: {
       obstacles: Object.fromEntries(Object.entries(OBSTACLES).map(([k, d]) => [k, { sprite: d.sprite, avoid: d.avoid }])),
       enemies: Object.fromEntries(Object.entries(ENEMIES).map(([k, d]) => [k, { sprite: d.sprite, avoid: d.avoid }])),
+      chains: Object.fromEntries(Object.entries(CHAINS).map(([k, d]) => [k, { icon: d.icon, projectile: d.projectileSprite, attack: d.attack }])),
     },
     /** Character layers (bottom to top) arrive with step 5. */
     layers: [] as string[],

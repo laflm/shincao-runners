@@ -6,6 +6,7 @@ export const KEYBOARD: Record<Action, string[]> = {
   right: ['d', 'arrowright'],
   jump: ['z', 'arrowup', ' '],
   slide: ['s', 'arrowdown'],
+  attack: ['j'],
   pause: ['m', 'escape'],
 };
 
@@ -21,6 +22,7 @@ export const GAMEPAD = {
     right: [15],
     jump: [12, 0],
     slide: [13, 1],
+    attack: [2, 7],
     pause: [9],
   } as Record<Action, number[]>,
   stickX: 0,

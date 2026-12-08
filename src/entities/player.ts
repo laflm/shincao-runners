@@ -56,6 +56,8 @@ export function applyPlayerAction(p: PlayerState, action: MoveAction): void {
         p.jumpBuffer = 0;
       } else p.slide = MOVEMENT.slideTime;
       break;
+    default:
+      break; // 'attack' is handled by src/chains
   }
 }
 

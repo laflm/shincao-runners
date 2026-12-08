@@ -5,11 +5,14 @@ import { THEME } from '../config/theme';
 import { pursuitLevel } from '../core/pursuit';
 import type { Phase } from '../core/session';
 import { LOCALES, translate, type Locale } from '../i18n';
+import { createAttackButton } from './attack-button';
 import { onPress } from './press-button';
 
 export interface HudCallbacks {
   onTogglePause(): void;
   onLocale(locale: Locale): void;
+  onAttack(): void;
+  onOpenChains(): void;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement) {
@@ -48,6 +51,9 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   const help = element('p', '', ready);
   const keys = element('p', '', ready);
   const languages = element('div', 'languages', ready);
+  const chainsButton = element('button', 'open-chains', ready);
+  onPress(chainsButton, callbacks.onOpenChains);
+  const attack = createAttackButton(root, callbacks.onAttack);
 
   const over = element('div', 'panel over', root);
   const overTitle = element('h1', '', over);
@@ -87,6 +93,8 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       retry.textContent = translate(next, 'retry');
       shownPhase = null;
       resume.textContent = translate(next, 'resume');
+      chainsButton.textContent = translate(next, 'chains');
+      attack.setLabel(translate(next, 'attack'));
       pauseButton.setAttribute('aria-label', translate(next, 'pause'));
       for (const b of languageButtons) b.setAttribute('aria-pressed', String(b.dataset['locale'] === next));
     },
@@ -98,6 +106,7 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       ready.hidden = phase !== 'ready';
       paused.hidden = phase !== 'paused';
       pauseButton.hidden = phase !== 'running';
+      attack.setVisible(phase === 'running');
     },
     setDistance(value: number) {
       const rounded = Math.floor(value);
@@ -114,6 +123,7 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       gauge.dataset['level'] = level;
       root.dataset['level'] = level;
     },
+    attack,
     setDebug(text: string) {
       debug.textContent = text;
     },

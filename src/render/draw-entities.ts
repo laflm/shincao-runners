@@ -7,10 +7,11 @@ import { SIMULATION } from '../config/simulation';
 import type { GameState } from '../core/state';
 import { laneToWorld, type Viewport } from '../world/projection';
 import { animationFrame, drawBillboard, drawShadow } from './billboard';
+import { drawShot } from './draw-attacks';
 import type { DrawList } from './draw-list';
 
 /** One thing to draw this frame. The array is reused: no allocation during a run. */
-interface Item { type: 0 | 1 | 2; index: number; rel: number }
+interface Item { type: 0 | 1 | 2 | 3; index: number; rel: number }
 const items: Item[] = [];
 let count = 0;
 const farToNear = (a: Item, b: Item): number => b.rel - a.rel;
@@ -42,7 +43,11 @@ function drawItem(list: DrawList, view: Viewport, store: AssetStore, state: Game
     const animation = d.fireInterval > 0 ? (shooting ? 'shoot' : 'idle') : d.bottom > 0 ? 'fly' : 'run';
     // Flying enemies are anchored at their centre and bob a little (drawing only).
     const y = d.bottom > 0 ? (d.bottom + d.top) / 2 + Math.sin(time * 5 + e.lane) * 0.05 : 0;
-    drawBillboard(list, view, store, d.sprite, animationFrame(d.sprite, animation, time + e.lane * 0.2), x, y, z, e.hit ? 0.35 : 1);
+    // Knocked out agents sink and fade.
+    const sink = e.defeated ? -0.4 : 0;
+    drawBillboard(list, view, store, d.sprite, animationFrame(d.sprite, animation, time + e.lane * 0.2), x, y + sink, z, e.defeated ? 0.25 : e.hit ? 0.35 : 1);
+  } else if (item.type === 3) {
+    drawShot(list, view, store, state, item.index, z);
   } else {
     const b = state.bullets[item.index]!;
     drawBillboard(list, view, store, BULLET.sprite, animationFrame(BULLET.sprite, 'fly', time),
@@ -57,6 +62,7 @@ export function drawEntities(list: DrawList, view: Viewport, store: AssetStore, 
   state.obstacles.forEach((o, i) => { if (o.active && visible(o.z - state.distance)) add(0, i, o.z - state.distance); });
   state.enemies.forEach((e, i) => { if (e.active && visible(e.z - state.distance)) add(1, i, e.z - state.distance); });
   state.bullets.forEach((b, i) => { if (b.active && visible(b.z - state.distance)) add(2, i, b.z - state.distance); });
+  state.shots.forEach((s, i) => { if (s.active && visible(s.z - state.distance)) add(3, i, s.z - state.distance); });
   // Unused entries sink to the end of the sort.
   for (let i = count; i < items.length; i += 1) items[i]!.rel = -1e9;
   items.sort(farToNear);

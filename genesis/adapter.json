@@ -176,7 +176,7 @@
         1.8,
         2.3
       ],
-      "notes": "Rear of a van blocking the lane."
+      "notes": "Front of a van driving fast towards the player (headlights on)."
     },
     {
       "key": "enemy.agent",
@@ -340,6 +340,84 @@
       "notes": "Enemy energy shot coming towards the player."
     },
     {
+      "key": "projectile.spark",
+      "file": "projectile_spark.png",
+      "category": "projectile",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 2,
+      "animations": {
+        "fly": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 16
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.5,
+        0.5
+      ],
+      "notes": "Shot of the Spark chain, flying away from the player."
+    },
+    {
+      "key": "projectile.breaker",
+      "file": "projectile_breaker.png",
+      "category": "projectile",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frames": 2,
+      "animations": {
+        "fly": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 12
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.8,
+        0.8
+      ],
+      "notes": "Heavy shot of the Breaker chain (destroys obstacles)."
+    },
+    {
+      "key": "fx.dash",
+      "file": "fx_dash.png",
+      "category": "fx",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "dash": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 14
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.6,
+        2.1
+      ],
+      "notes": "Aura around the player during the invincible dash (transparent centre)."
+    },
+    {
       "key": "scenery.facade_a",
       "file": "scenery_facade_a.png",
       "category": "scenery",
@@ -406,6 +484,72 @@
       "notes": "Sky above the horizon, stretched to the screen width."
     },
     {
+      "key": "icon.chain_spark",
+      "file": "icon_chain_spark.png",
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon of the Spark chain (attack button, chains screen)."
+    },
+    {
+      "key": "icon.chain_breaker",
+      "file": "icon_chain_breaker.png",
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon of the Breaker chain."
+    },
+    {
+      "key": "icon.chain_phantom",
+      "file": "icon_chain_phantom.png",
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon of the Phantom chain (dash)."
+    },
+    {
       "key": "ui.pursuit_icon",
       "file": "ui_pursuit_icon.png",
       "category": "ui",
@@ -463,6 +607,23 @@
       "shield": {
         "sprite": "enemy.shield",
         "avoid": "block"
+      }
+    },
+    "chains": {
+      "spark": {
+        "icon": "icon.chain_spark",
+        "projectile": "projectile.spark",
+        "attack": "projectile"
+      },
+      "breaker": {
+        "icon": "icon.chain_breaker",
+        "projectile": "projectile.breaker",
+        "attack": "projectile"
+      },
+      "phantom": {
+        "icon": "icon.chain_phantom",
+        "projectile": null,
+        "attack": "dash"
       }
     }
   },

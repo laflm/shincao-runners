@@ -1,3 +1,4 @@
+import { attackProtects, triggerAttack, updateAttacks } from '../chains/attack';
 import { BULLET, enemyDef } from '../config/enemies';
 import { obstacleDef } from '../config/obstacles';
 import { PURSUIT } from '../config/pursuit';
@@ -6,7 +7,7 @@ import { findBulletHit, findEnemyHit, findObstacleHit } from '../entities/collis
 import { applyPlayerAction, updatePlayer } from '../entities/player';
 import type { MoveAction } from '../input/actions';
 import { updateEnemies } from '../world/enemies';
-import { updateTrack } from '../world/track';
+import { moveObstacles, updateTrack } from '../world/track';
 import { isCaught, registerHit, updatePursuit } from './pursuit';
 import { speedAt } from './speed';
 import type { GameState } from './state';
@@ -16,7 +17,7 @@ export { speedAt };
 /** Checks what the player touches. Each mistake brings the agents closer. */
 function resolveHits(state: GameState): void {
   const { player, distance, pursuit } = state;
-  if (pursuit.invulnerable > 0) return;
+  if (pursuit.invulnerable > 0 || attackProtects(state)) return;
   const obstacle = findObstacleHit(player, state.obstacles, distance);
   if (obstacle) {
     obstacle.hit = true;
@@ -40,13 +41,18 @@ function resolveHits(state: GameState): void {
 export function stepSimulation(state: GameState, actions: readonly MoveAction[]): void {
   if (state.over) return;
   const dt = SIMULATION.step;
-  for (const action of actions) applyPlayerAction(state.player, action);
+  for (const action of actions) {
+    if (action === 'attack') triggerAttack(state);
+    else applyPlayerAction(state.player, action);
+  }
   updatePlayer(state.player, dt);
-  const stumble = state.pursuit.invulnerable > 0 ? PURSUIT.stumbleSpeedFactor : 1;
-  state.speed = speedAt(state.distance) * stumble;
+  const stumble = state.pursuit.invulnerable > 0 && state.attack.dash <= 0 ? PURSUIT.stumbleSpeedFactor : 1;
+  state.speed = speedAt(state.distance) * stumble + state.attack.dashBoost;
   state.distance += state.speed * dt;
   updateTrack(state.track, state.obstacles, state.enemies, state.distance);
+  moveObstacles(state.obstacles, dt);
   updateEnemies(state.enemies, state.bullets, state.distance, dt);
+  updateAttacks(state, dt);
   updatePursuit(state.pursuit, dt);
   resolveHits(state);
   if (isCaught(state.pursuit)) {

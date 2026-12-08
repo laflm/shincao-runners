@@ -1,4 +1,4 @@
-# Modification guide (steps 1 to 3)
+# Modification guide (steps 1 to 4)
 
 All tunable values are in `src/config/`. After any change run `npm test`, then `npm run dev` and play.
 
@@ -19,11 +19,16 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Restart delay, same or new course after a capture | `src/config/run.ts` |
 | Enemies and their shots | `src/config/enemies.ts` |
 | Pursuit gauge (thresholds, penalties, decay) | `src/config/pursuit.ts` |
+| Chains: attacks, stats, levels, upgrade costs | `src/config/chains.ts` |
+| Saved profile (coins, equipped chain, levels), test coins | `src/profile/local-profile.ts` |
+| Attack button look | `src/ui/attack-button.ts`, `src/ui/styles.css` |
+| Chains screen | `src/ui/chains-panel.ts`, `src/ui/styles.css` |
 | Every picture: keys, frame sizes, anchors, animations | `src/config/assets.ts` |
 | Graphics pack (GENESIS Engine) | `public/assets/pack/`, `src/config/pack.ts` |
 | Renderer, FPS display | `src/config/render.ts` |
 | Simulation step, default seed | `src/config/simulation.ts` |
 | Texts | `src/i18n/locales/*.ts` |
+| Deployment on GitHub Pages, boot message | `.github/workflows/deploy-pages.yml`, `index.html`, see `docs/DEPLOY_GITHUB_PAGES.md` |
 
 ## Graphics with GENESIS Engine
 
@@ -134,6 +139,15 @@ The generator picks it and collisions use its size. Rules to keep it fair:
 
 Run `npm test`: the test "the course can always be finished" plays 3000 m on 8 seeds and fails if the course becomes impossible.
 
+### Make the cars faster or slower
+Cars (the `van`) drive towards the player. `src/config/obstacles.ts`:
+```ts
+van: { ..., approachSpeed: 9, penalty: 35, minDistance: 150, ... },
+```
+- `approachSpeed`: units per second towards the player, added to the running speed. `0` = parked.
+- Any obstacle can move: give `cone` an `approachSpeed: 4` and cones slide towards you.
+- The generator places a moving obstacle further away, so it still arrives on its row: the course stays fair at any speed.
+
 ### Add an enemy (example: a fast agent)
 1. Picture: add `'enemy.runner'` in `src/config/assets.ts` (copy `'enemy.agent'`).
 2. `src/config/enemies.ts`:
@@ -143,6 +157,49 @@ runner: { sprite: 'enemy.runner', avoid: 'block', bottom: 0, top: 1.85, length: 
 - Shooter: `fireInterval: 1` (seconds), `fireMin`/`fireRange` (distance window).
 - Flying: `avoid: 'slide'` with `bottom` above 0.95.
 - `hp` and `frontShield` are used by the chains (step 4).
+
+### Change the attack key
+`src/config/controls.ts`, in `KEYBOARD`: `attack: ['j']` (add `'k'` for a second key, lower case as printed on the keyboard). Gamepad: `GAMEPAD.buttons.attack: [2, 7]` (X and right trigger).
+
+### Make a chain stronger
+`src/config/chains.ts`, in `spark`:
+```ts
+base: { power: 1, range: 26, cooldown: 1.2, duration: 0 },   // level 1
+growth: { power: 0.25, range: 0.08, cooldown: -0.08, duration: 0 },  // per level
+```
+Level n = base × (1 + growth × (n − 1)). Example: `cooldown: -0.1` makes each level recharge 10 % faster. The cooldown never goes below `CHAIN_SETTINGS.minCooldown` (0.3 s).
+
+### Change upgrade prices or the max level
+`maxLevel: 6` and `upgradeCosts: [200, 400, 800, 1600, 3200]` (always `maxLevel − 1` prices).
+
+### Add a chain (example: a fast "Needle" chain)
+1. `src/config/assets.ts`, add the icon and the shot (copy `icon.chain_spark` and `projectile.spark`, rename them `icon.chain_needle` and `projectile.needle`).
+2. `src/config/chains.ts`, add one entry in `CHAINS`:
+```ts
+needle: {
+  rarity: 'rare', price: 2000, attack: 'projectile',
+  base: { power: 1, range: 34, cooldown: 0.8, duration: 0 },
+  growth: { power: 0.2, range: 0.05, cooldown: -0.06, duration: 0 },
+  maxLevel: 5, upgradeCosts: [250, 500, 1000, 2000],
+  projectileSpeed: 45, destroysObstacles: false, breaksShield: false, dashEnemyEffect: 'pass',
+  icon: 'icon.chain_needle', projectileSprite: 'projectile.needle',
+},
+```
+3. Each file of `src/i18n/locales/`: `chain_needle: 'Chaîne Aiguille'` (one line per language).
+4. `npm run genesis` to get its PNG templates.
+
+It appears on the chains screen with its button and upgrades. Try it with `?chain=needle&level=3`.
+- `attack: 'dash'`: a dash forward; `range` = distance, `duration` = invincible seconds, `dashEnemyEffect: 'defeat'` knocks out agents met.
+- `destroysObstacles: true`: the shot breaks barriers, cones, signs and cars.
+- `breaksShield: true`: the shot gets through the front shield of shield agents.
+
+### Add a new kind of attack (beyond projectile and dash)
+1. Copy `src/chains/powers/dash.ts` to `src/chains/powers/<name>.ts` and change `trigger`, `update` and `protects`.
+2. Register it in `src/chains/powers/index.ts` and add the name to `AttackKind` in `src/config/chains.ts`.
+3. Add `type_<name>` in the locales.
+
+### Test coins and unlocked chains (temporary)
+`src/profile/local-profile.ts`: `testCoins: 5000` (coins given on a new profile). `src/config/chains.ts`: `unlockAllForTesting: true`. Both go away at step 6 (real economy and shop). To reset the profile: in the browser console `localStorage.removeItem('shincao.profile.v1')`.
 
 ### Change how many enemies appear
 `src/config/track.ts`: `enemyStart: 0.15`, `enemyEnd: 0.4` (share of filled lanes that get an enemy instead of an obstacle).
@@ -192,6 +249,7 @@ verticalForgiveness: 0.2,  // was 0.12
 - `?seed=42` forces one course (otherwise each run is random).
 - `?renderer=canvas2d` forces the fallback renderer.
 - `?obstacles=0` gives an empty road (to try the controls).
+- `?chain=phantom&level=5` equips a chain at a level for this visit (the profile is not changed).
 - `?bot=1` exposes `window.__shincao` (state, replay, test autopilot) for the bots.
 
 ## Modules (each one can be moved on its own)
@@ -201,6 +259,8 @@ verticalForgiveness: 0.2,  // was 0.12
 - `engine-adapter/` GENESIS Engine adapter and default pack export
 - `core/pursuit.ts` pursuit gauge
 - `world/` depth projection, scenery, course generator (`track.ts`), enemies and shots (`enemies.ts`), all with object pools
+- `chains/` attack state, stats per level, one file per attack kind in `powers/`
+- `profile/` saved profile (coins, equipped chain, levels)
 - `dev/` test autopilot (used only by tests and bots)
 - `input/` keyboard, swipe, gamepad, all producing the same actions
 - `render/` builds a shape list from the state; `backends/` draws it (PixiJS or Canvas 2D)
@@ -209,4 +269,4 @@ verticalForgiveness: 0.2,  // was 0.12
 If you move a file, update the `import` lines that point to it; `npm run build` lists any broken one.
 
 ## Not there yet
-Chains and attack button (step 4), outfits and layer order (step 5), economy, bonuses and end sequence (step 6), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.
+Outfits and layer order (step 5), economy, bonuses and end sequence (step 6), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.

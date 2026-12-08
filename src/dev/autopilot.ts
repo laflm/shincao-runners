@@ -1,3 +1,5 @@
+import { chainStats } from '../chains/stats';
+import { chainDef } from '../config/chains';
 import { BULLET, enemyDef } from '../config/enemies';
 import { LANES } from '../config/lanes';
 import { obstacleDef, type Avoid } from '../config/obstacles';
@@ -36,7 +38,7 @@ function nearest(state: GameState, lane: number, blocksOnly: boolean): Threat | 
   for (const o of state.obstacles) {
     if (o.active && !o.hit && o.lane === lane) {
       const d = obstacleDef(o.kind);
-      consider(o.z, d.length, state.speed, d.avoid);
+      consider(o.z, d.length, state.speed + d.approachSpeed, d.avoid);
     }
   }
   for (const e of state.enemies) {
@@ -59,8 +61,38 @@ function safeToEnter(state: GameState, lane: number): boolean {
   return !ahead || ahead.time > AUTOPILOT.enterPassable;
 }
 
-export function autopilot(state: GameState): MoveAction | null {
+/** Uses the chain: shoots the first agent ahead in range, or dashes through a block. */
+function attackChoice(state: GameState): MoveAction | null {
+  const a = state.attack;
+  if (a.cooldown > 0 || a.dash > 0) return null;
+  const def = chainDef(a.chain);
+  const stats = chainStats(a.chain, a.level);
+  const lane = Math.round(state.player.x);
+  if (def.attack === 'projectile') {
+    for (const e of state.enemies) {
+      if (!e.active || e.hit || e.lane !== lane) continue;
+      const rel = e.z - state.distance;
+      if (rel > 2 && rel < stats.range * 0.9 && (!enemyDef(e.kind).frontShield || def.breaksShield)) return 'attack';
+    }
+    if (def.destroysObstacles) {
+      for (const o of state.obstacles) {
+        const rel = o.z - state.distance;
+        if (o.active && !o.hit && o.lane === lane && rel > 2 && rel < stats.range * 0.6) return 'attack';
+      }
+    }
+    return null;
+  }
+  const block = nearest(state, state.player.lane, true);
+  // Dash through the block instead of dodging it.
+  return block && block.time < AUTOPILOT.lookAhead ? 'attack' : null;
+}
+
+export function autopilot(state: GameState, useAttacks = false): MoveAction | null {
   const p = state.player;
+  if (useAttacks) {
+    const attack = attackChoice(state);
+    if (attack) return attack;
+  }
   // Never change lane while sliding under or jumping over something right now.
   const here = nearest(state, p.lane, false);
   const passing = here !== null && (

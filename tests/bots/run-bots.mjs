@@ -185,6 +185,8 @@ const settle = (page, lane) => until(page, `window.__shincao.snapshot().player.x
   await until(page, `window.__shincao.snapshot().player.y === 0`);
   await press(1);
   check('gamepad: B slides', (await snap(page)).player.slide > 0);
+  await press(2);
+  check('gamepad: X uses the chain attack', await until(page, 'window.__shincao.snapshot().stats.attacks === 1'));
   await press(9);
   check('gamepad: Start pauses', (await snap(page)).phase === 'paused');
   check('gamepad: no console error', errors.length === 0, errors.join(' | '));
@@ -298,6 +300,99 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
   await context.close();
 }
 
+// ---------- Chains: screen, equip, upgrade, attack button, keyboard ----------
+{
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR' };
+  const { context, page, errors } = await open(mobile);
+  await page.tap('.open-chains');
+  check('chains screen opens', await page.isVisible('.panel.chains'));
+  check('demo chains listed', (await page.locator('.chain-card').count()) >= 3);
+  const onTop = await page.evaluate(() => {
+    // Every probe point must hit the chains screen, never the start screen behind it.
+    const pts = [[0.5, 0.3], [0.5, 0.55], [0.5, 0.8], [0.2, 0.6]];
+    return pts.every(([x, y]) => !!document.elementFromPoint(innerWidth * x, innerHeight * y)?.closest('.panel.chains'));
+  });
+  check('chains screen drawn above the start screen', onTop);
+  await page.touchscreen.tap(195, 420);
+  check('a tap on the chains screen does not start the run', (await snap(page)).phase === 'ready');
+  const coins0 = (await page.evaluate(() => window.__shincao.profile())).coins;
+  await page.tap('.chain-card[data-chain="breaker"] .equip');
+  const equipped = await snap(page);
+  check('equip Breaker: the run will use it', equipped.attack.chain === 'breaker' && (await page.evaluate(() => window.__shincao.profile())).equipped === 'breaker');
+  const before = await page.textContent('.chain-card[data-chain="breaker"] .chain-stats');
+  check('upgrade shows values before → after', before.includes('→'), before.replace(/\s+/g, ' ').slice(0, 60));
+  await page.screenshot({ path: `${shots}/10-chains.png` });
+  await page.tap('.chain-card[data-chain="breaker"] .upgrade');
+  const after = await page.evaluate(() => window.__shincao.profile());
+  check('upgrade spends coins and raises the level', after.levels.breaker === 2 && after.coins === coins0 - 300, `${coins0} -> ${after.coins}`);
+  check('equipped chain gets the new level', (await snap(page)).attack.level === 2);
+  await page.reload();
+  await page.waitForFunction(() => window.__shincao);
+  const saved = await page.evaluate(() => window.__shincao.profile());
+  check('chain choice and level are saved', saved.equipped === 'breaker' && saved.levels.breaker === 2);
+  await page.tap('.open-chains');
+  await page.tap('.chain-card[data-chain="spark"] .equip');
+  await page.tap('.panel.chains .close');
+  check('chains screen closes', !(await page.isVisible('.panel.chains')));
+
+  await page.touchscreen.tap(195, 650);
+  await until(page, `window.__shincao.snapshot().phase === 'running'`);
+  await wait(page, 150); // the interface updates on the next frame
+  check('attack button visible during the run', await page.isVisible('.attack'));
+  await page.tap('.attack');
+  await until(page, 'window.__shincao.snapshot().stats.attacks === 1');
+  const fired = await snap(page);
+  check('attack button fires the chain', fired.stats.attacks === 1 && fired.shots.some((s) => s.active) && fired.attack.cooldown > 0);
+  await page.screenshot({ path: `${shots}/11-shot.png` });
+  await page.tap('.attack');
+  check('no second shot during the cooldown (no ammo, only cooldown)', (await snap(page)).stats.attacks === 1);
+  check('cooldown shown on the button', ((await page.textContent('.attack-time')) ?? '').length > 0);
+  await until(page, 'window.__shincao.snapshot().attack.cooldown === 0');
+  await page.keyboard.press('j');
+  check('J key fires again after the cooldown', await until(page, 'window.__shincao.snapshot().stats.attacks === 2'));
+  check('tap on the attack button is not read as a swipe', (await snap(page)).player.lane === 1 && (await snap(page)).player.y === 0);
+  check('chains: no console error', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+for (const chain of ['breaker', 'phantom']) {
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } }, null, `&seed=909&chain=${chain}`);
+  await page.evaluate(() => {
+    const keys = { left: 'q', right: 'd', jump: 'z', slide: 's', attack: 'j' };
+    const loop = () => {
+      const action = window.__shincao.autopilot(true);
+      if (action) window.dispatchEvent(new KeyboardEvent('keydown', { key: keys[action] }));
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  await page.keyboard.press('z');
+  let dashSeen = false, carMoved = false, shot = false;
+  const end = Date.now() + Number(process.env.CHAIN_SECONDS ?? 30) * 1000;
+  while (Date.now() < end) {
+    const a = await snap(page);
+    if (a.attack.dash > 0) {
+      dashSeen = true;
+      if (!shot) { await page.screenshot({ path: `${shots}/12-dash.png` }); shot = true; }
+    }
+    const van = a.obstacles.find((o) => o.active && o.kind === 'van' && o.z - a.distance > 10);
+    if (van && !carMoved) {
+      await wait(page, 200);
+      const b = await snap(page);
+      const same = b.obstacles.find((o) => o.active && o.kind === 'van' && o.lane === van.lane && Math.abs(o.z - van.z) < 5);
+      if (same && same.z < van.z - 0.5) carMoved = true;
+    }
+    if (a.over) break;
+    await wait(page, 100);
+  }
+  const s = await snap(page);
+  check(`${chain}: bot with attacks runs without a hit`, !s.over && s.pursuit.hits === 0, `${Math.round(s.distance)} m, ${JSON.stringify(s.stats)}`);
+  if (chain === 'breaker') check('breaker destroys obstacles in a real run', s.stats.destroyed > 0);
+  if (chain === 'phantom') check('phantom dash used (invincible)', dashSeen && s.stats.attacks > 0);
+  check(`${chain}: cars drive towards the player`, carMoved);
+  check(`${chain}: no console error`, errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- GENESIS Engine graphics contract ----------
 {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } }, null, '&seed=2026&pack=/testpack/pack.json');
@@ -328,6 +423,26 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
   const onDisk = JSON.parse(await readFile('genesis/adapter.json', 'utf8'));
   check('genesis/adapter.json is up to date with the game', JSON.stringify(onDisk) === JSON.stringify(exported.adapter));
   await context.close();
+}
+
+// ---------- Deployment: never a black screen ----------
+{
+  // The built game must not show the boot message, even after its delay.
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } });
+  await wait(page, 11000);
+  check('built game: boot message stays hidden', await page.locator('#boot-error').isHidden() && errors.length === 0, errors.join(' | '));
+  await context.close();
+  // The unbuilt source served as is (what GitHub Pages shows without the build workflow).
+  const { server: raw, url: rawUrl } = await startServer('.');
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+  const src = await ctx.newPage();
+  await src.goto(`${rawUrl}/index.html`);
+  const shown = await src.waitForSelector('#boot-error:not([hidden])', { timeout: 15000 }).then(() => true, () => false);
+  const text = shown ? await src.textContent('#boot-error') : '';
+  check('unbuilt source: readable message instead of a black screen', shown && (await src.getAttribute('#boot-error', 'data-reason')) === 'unbuilt' && text.includes('GitHub Actions'), text.slice(0, 80));
+  await src.screenshot({ path: `${shots}/13-unbuilt-source.png` });
+  await ctx.close();
+  raw.close();
 }
 
 await browser.close();

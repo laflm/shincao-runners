@@ -90,11 +90,14 @@ const painters: Partial<Record<SpriteKey, Painter>> = {
   },
   'obstacle.van'(g, _f, w, h) {
     const o = OBSTACLES.van;
+    // Front view: windscreen, System logo, headlights.
     box(g, o.color, w * 0.04, 0, w * 0.92, h * 0.86);
-    box(g, 0x0d0a1f, w * 0.12, h * 0.08, w * 0.76, h * 0.3);
+    box(g, 0x7fd8ff, w * 0.1, h * 0.08, w * 0.8, h * 0.28);
+    box(g, 0x0d0a1f, w * 0.12, h * 0.1, w * 0.76, h * 0.24);
     box(g, o.stripe, w * 0.04, h * 0.5, w * 0.92, h * 0.06);
-    box(g, THEME.colors.systemEye, w * 0.06, h * 0.62, w * 0.12, h * 0.07);
-    box(g, THEME.colors.systemEye, w * 0.82, h * 0.62, w * 0.12, h * 0.07);
+    oval(g, THEME.colors.systemEye, w * 0.5, h * 0.66, w * 0.07, h * 0.05);
+    oval(g, 0xfff6c8, w * 0.15, h * 0.64, w * 0.09, h * 0.05);
+    oval(g, 0xfff6c8, w * 0.85, h * 0.64, w * 0.09, h * 0.05);
     box(g, 0x0a0a0a, w * 0.1, h * 0.86, w * 0.2, h * 0.14);
     box(g, 0x0a0a0a, w * 0.7, h * 0.86, w * 0.2, h * 0.14);
   },
@@ -134,6 +137,32 @@ const painters: Partial<Record<SpriteKey, Painter>> = {
     oval(g, THEME.colors.systemEye, w / 2, h / 2, w * 0.45, h * 0.45);
     oval(g, 0xffffff, w / 2, h / 2, w * (frame === 0 ? 0.2 : 0.28), h * (frame === 0 ? 0.2 : 0.28));
   },
+  'projectile.spark'(g, frame, w, h) {
+    oval(g, THEME.colors.chain, w / 2, h / 2, w * 0.42, h * 0.42);
+    oval(g, 0xffffff, w / 2, h / 2, w * (frame === 0 ? 0.18 : 0.26), h * (frame === 0 ? 0.18 : 0.26));
+  },
+  'projectile.breaker'(g, frame, w, h) {
+    g.fillStyle = hex(0xff8a1f);
+    g.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const r = (i % 2 === 0 ? 0.48 : 0.24) * w;
+      const a = (i / 8) * Math.PI * 2 + frame * 0.4;
+      g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r);
+    }
+    g.closePath(); g.fill();
+    oval(g, 0xfff6c8, w / 2, h / 2, w * 0.14, h * 0.14);
+  },
+  'fx.dash'(g, frame, w, h) {
+    g.globalAlpha = frame === 0 ? 0.45 : 0.3;
+    g.strokeStyle = hex(THEME.colors.neon);
+    g.lineWidth = w * 0.07;
+    g.beginPath(); g.ellipse(w / 2, h * 0.55, w * 0.42, h * 0.43, 0, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 4; i += 1) box(g, THEME.colors.neon, w * (0.15 + i * 0.22), h * (0.9 - (frame * 0.1)), w * 0.05, h * 0.1);
+    g.globalAlpha = 1;
+  },
+  'icon.chain_spark'(g, _f, w, h) { chainIcon(g, w, h, THEME.colors.chain, 0xffffff); },
+  'icon.chain_breaker'(g, _f, w, h) { chainIcon(g, w, h, 0xff8a1f, 0xfff6c8); },
+  'icon.chain_phantom'(g, _f, w, h) { chainIcon(g, w, h, THEME.colors.neon, 0x0d0a1f); },
   'scenery.facade_a'(g, _f, w, h) { facade(g, w, h, THEME.colors.buildingA, 3); },
   'scenery.facade_b'(g, _f, w, h) { facade(g, w, h, THEME.colors.buildingB, 7); },
   'background.sky'(g, _f, w, h) {
@@ -152,6 +181,18 @@ const painters: Partial<Record<SpriteKey, Painter>> = {
     oval(g, 0xffffff, w * 0.56, h * 0.44, w * 0.05, h * 0.05);
   },
 };
+
+/** Chain links in a circle with a coloured pendant. */
+function chainIcon(g: CanvasRenderingContext2D, w: number, h: number, color: number, gem: number): void {
+  g.strokeStyle = hex(color);
+  g.lineWidth = w * 0.07;
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2;
+    g.beginPath(); g.ellipse(w / 2 + Math.cos(a) * w * 0.3, h * 0.42 + Math.sin(a) * h * 0.26, w * 0.07, h * 0.05, a, 0, Math.PI * 2); g.stroke();
+  }
+  oval(g, color, w / 2, h * 0.76, w * 0.16, h * 0.16);
+  oval(g, gem, w / 2, h * 0.76, w * 0.07, h * 0.07);
+}
 
 function facade(g: CanvasRenderingContext2D, w: number, h: number, wall: number, salt: number): void {
   box(g, wall, 0, 0, w, h);

@@ -18,7 +18,7 @@ export class Session {
   private overTime = 0;
 
   /** `nextSeed` gives the seed of each new run after a capture; without it the course is replayed. */
-  constructor(private seed: number, private readonly options: StateOptions = {}, private readonly nextSeed?: () => number) {
+  constructor(private seed: number, private options: StateOptions = {}, private readonly nextSeed?: () => number) {
     this.state = createState(seed, options);
     this.recorder = new ReplayRecorder(options);
   }
@@ -43,6 +43,15 @@ export class Session {
 
   get canRestart(): boolean {
     return this.phase === 'over' && this.overTime >= RUN.restartDelay;
+  }
+
+  /** Equips another chain/level. Applied now on the start screen, otherwise at the next run. */
+  setLoadout(chain: StateOptions['chain'], chainLevel: number): void {
+    this.options = { ...this.options, chain, chainLevel };
+    if (this.phase === 'ready') {
+      this.state = createState(this.seed, this.options);
+      this.recorder = new ReplayRecorder(this.options);
+    }
   }
 
   start(): void {

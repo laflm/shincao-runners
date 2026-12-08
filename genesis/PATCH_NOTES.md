@@ -6,7 +6,7 @@ What GENESIS Engine needs to edit this game's graphics. Generated files: `genesi
 `genesis/adapter.json` (`format: "genesis-adapter"`, `version: 1`):
 - `sprites[]`: one entry per editable picture: `key`, `file`, `category`, `frameWidth`, `frameHeight`, `frames`, `animations` (frame indexes + fps), `anchor` (0..1, the point placed on the object position), `worldSize` (size in the game, in metres; `null` = stretched), `notes` (what to draw).
 - `palette`: every theme color (`#rrggbb`).
-- `entities`: which obstacle and enemy uses which sprite.
+- `entities`: which obstacle, enemy and chain uses which sprite. `entities.chains.<id>` = `{ icon, projectile, attack }` (`projectile` is `null` for dash chains).
 - `layers`: empty for now; the character layers (shoes, pants, t-shirt, chain, accessory) arrive with step 5.
 
 ## 2. Edit
@@ -37,3 +37,8 @@ Copy the exported files into `public/assets/pack/` of the game repository, then 
 - Choose the game from `adapter.json` instead of the fixed Black Boy Go! list.
 - Support `anchor`, `worldSize`, `animations` and the `palette` section.
 - Export `pack.json` in the format above (`format: "genesis-pack"`).
+
+## Step 4 additions
+- 21 sprites now (was 15). New: `projectile.spark`, `projectile.breaker` (player shots, 2-frame `fly` animation), `fx.dash` (dash aura around the player, new category `fx`), `icon.chain_spark`, `icon.chain_breaker`, `icon.chain_phantom` (64×64, attack button and chains screen).
+- `obstacle.van` is now seen **from the front** (it drives towards the player): redraw it as a van front with headlights.
+- The category list gains `fx`: GENESIS Engine should accept unknown categories and show them as their own group.

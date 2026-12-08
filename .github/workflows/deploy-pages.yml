@@ -1,0 +1,62 @@
+# Builds the game and publishes it on GitHub Pages at every push.
+# One-time setup on GitHub: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# This file must be at the ROOT of the repository: .github/workflows/deploy-pages.yml
+# (the game itself may be at the root or in one sub-folder: it is found automatically).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Find the game folder (the one with package.json and vite.config.ts)
+        run: |
+          dir=$(dirname "$(git ls-files '*vite.config.ts' | head -n 1)")
+          if [ -z "$dir" ] || [ ! -f "$dir/package.json" ]; then echo "::error::vite.config.ts / package.json not found"; exit 1; fi
+          echo "GAME_DIR=$dir" >> "$GITHUB_ENV"
+          echo "Game folder: $dir"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install
+        working-directory: ${{ env.GAME_DIR }}
+        run: npm install --no-audit --no-fund
+
+      - name: Unit tests
+        working-directory: ${{ env.GAME_DIR }}
+        run: npm test
+
+      - name: Build (type check + Vite)
+        working-directory: ${{ env.GAME_DIR }}
+        run: npm run build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ env.GAME_DIR }}/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

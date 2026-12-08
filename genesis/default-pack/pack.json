@@ -59,6 +59,21 @@
       "frameWidth": 32,
       "frameHeight": 32
     },
+    "projectile.spark": {
+      "file": "projectile_spark.png",
+      "frameWidth": 32,
+      "frameHeight": 32
+    },
+    "projectile.breaker": {
+      "file": "projectile_breaker.png",
+      "frameWidth": 48,
+      "frameHeight": 48
+    },
+    "fx.dash": {
+      "file": "fx_dash.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
     "scenery.facade_a": {
       "file": "scenery_facade_a.png",
       "frameWidth": 128,
@@ -73,6 +88,21 @@
       "file": "background_sky.png",
       "frameWidth": 360,
       "frameHeight": 220
+    },
+    "icon.chain_spark": {
+      "file": "icon_chain_spark.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "icon.chain_breaker": {
+      "file": "icon_chain_breaker.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "icon.chain_phantom": {
+      "file": "icon_chain_phantom.png",
+      "frameWidth": 64,
+      "frameHeight": 64
     },
     "ui.pursuit_icon": {
       "file": "ui_pursuit_icon.png",
