@@ -176,3 +176,29 @@ button { pointer-events: auto; font: inherit; color: inherit; background: #1c183
 .intro-text { font-size: 19px !important; line-height: 1.5; max-width: 330px !important; font-weight: 600; }
 .intro-chain { width: 96px; height: 96px; filter: drop-shadow(0 0 12px #ffd34d); }
 .intro-next { min-height: 52px; padding: 0 28px; font-weight: 800; font-size: 16px; }
+
+/* ---------- Multiplayer race ---------- */
+.open-race { pointer-events: auto; flex: none; margin-top: 4px; padding: 10px 24px; min-height: 44px; font-weight: 700; border-color: var(--neon); }
+.panel.race-setup, .panel.race-results { z-index: 25; pointer-events: auto; background: #070512; gap: 12px; }
+.race-count { display: flex; gap: 8px; }
+.race-count-button { min-height: 48px; min-width: 88px; font-weight: 800; }
+.race-count-button[aria-pressed='true'] { background: var(--neon); color: #0d0a1f; }
+.race-lanes { font-weight: 800; color: var(--neon); }
+.race-start { min-height: 52px; padding: 0 28px; font-weight: 800; font-size: 16px; background: var(--neon); color: #0d0a1f; }
+.panel.race-setup .close { min-height: 44px; padding: 0 32px; }
+.race-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.race-overlay[hidden] { display: none; }
+.race-place { position: absolute; right: calc(14px + env(safe-area-inset-right)); top: calc(96px + env(safe-area-inset-top)); font-size: 22px; font-weight: 900; text-shadow: 0 2px 4px #000; }
+.race-board { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: calc(128px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 4px; font-size: 13px; max-width: 46%; }
+.race-row { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 8px; background: #0d0a1fcc; border: 1px solid; }
+.race-row.me { font-weight: 800; }
+.race-row.system { color: #ff8aa0; }
+.race-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.race-left { font-size: 12px; opacity: .8; text-align: right; }
+.race-banner { position: absolute; left: 50%; transform: translateX(-50%); top: 34%; width: 86%; max-width: 360px; padding: 10px 14px; border-radius: 12px;
+  background: #0d0a1fdd; border: 2px solid var(--danger); text-align: center; font-weight: 800; font-size: 15px; }
+.race-banner[hidden] { display: none; }
+.race-countdown { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font-size: 96px; font-weight: 900; color: var(--neon); text-shadow: 0 4px 16px #000; }
+.race-countdown[hidden] { display: none; }
+.race-result.me { border-color: var(--neon); }
+.race-coins { font-size: 18px; font-weight: 800; color: #ffd34d; }

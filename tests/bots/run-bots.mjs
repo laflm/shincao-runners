@@ -12,7 +12,7 @@ await mkdir(shots, { recursive: true });
 
 const { startServer } = await import('../../tools/static-server.mjs');
 // Test packs: a modified pack (fixture) and the exported default pack (GENESIS templates).
-const { server, url: origin } = await startServer(root, { '/testpack/': 'tests/bots/fixtures/testpack', '/defaultpack/': 'genesis/default-pack' });
+const { server, url: origin } = await startServer(root, { '/testpack/': 'tests/bots/fixtures/testpack', '/defaultpack/': 'genesis/default-pack', '/genesis/': 'genesis', '/fixtures/': 'tests/bots/fixtures' });
 const base = `${origin}/?bot=1`;
 // Input tests use an empty road so that a crash cannot interrupt them.
 const INPUT = '&seed=2026&obstacles=0';
@@ -670,6 +670,75 @@ const waitFor = (page, expression, timeout) => page.waitForFunction(expression, 
   await context.close();
 }
 
+
+// ---------- Multiplayer race (against bots) ----------
+{
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', profile: testProfile({ coins: 0 }) };
+  const { context, page, errors } = await open(mobile, null, '&raceseed=11');
+  const race = () => page.evaluate(() => window.__shincao.race());
+  await page.tap('.open-race');
+  check('multiplayer: setup screen opens from the menu', await page.isVisible('.panel.race-setup') && (await page.textContent('.race-lanes')).includes('12'));
+  await page.tap('.race-count-button[data-players="2"]');
+  check('multiplayer: 2 players = 6 lanes', (await page.textContent('.race-lanes')).includes('6'));
+  await page.screenshot({ path: `${shots}/27-race-setup.png` });
+  await page.tap('.race-start');
+  const r0 = await race();
+  check('multiplayer: race starts with a countdown, 2 players, each in the middle of his band', r0.phase === 'countdown' && r0.players.length === 2
+    && r0.players.map((p) => p.state.player.lane).join() === '1,4' && await page.isVisible('.race-countdown'));
+  check('multiplayer: everyone starts on foot, main view', r0.players.every((p) => !p.state.car.active) && (await page.evaluate(() => window.__shincao.camera().blend)) === 0);
+  check('multiplayer: then GO', await waitFor(page, `window.__shincao.race().phase === 'running'`, 6000));
+  await page.evaluate(() => {
+    const keys = { left: 'q', right: 'd', jump: 'z', slide: 's', attack: 'j' };
+    window.__autoplay = true;
+    const loop = () => {
+      if (!window.__autoplay) return;
+      const a = window.__shincao.raceAutopilot();
+      if (a) window.dispatchEvent(new KeyboardEvent('keydown', { key: keys[a] }));
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  await wait(page, 6000);
+  const r1 = await race();
+  check('multiplayer: both run at the race pace (nobody far ahead without mistakes)', r1.players[0].state.distance > 50 && Math.abs(r1.players[0].state.distance - r1.players[1].state.distance) < 40,
+    r1.players.map((p) => Math.round(p.state.distance)).join(' / '));
+  check('multiplayer: HUD place and players board', (await page.textContent('.race-place')).startsWith('Place') && (await page.locator('.race-row').count()) === 2);
+  await page.screenshot({ path: `${shots}/28-race.png` });
+  const stole = await waitFor(page, `window.__shincao.race().players.some((p) => p.state.car.active)`, 60000);
+  const r2 = await race();
+  check('multiplayer: a car is stolen and kept (no fuel gauge in a race)', stole && await page.locator('.fuel').isHidden(), r2.players.map((p) => p.state.car.active).join());
+  await page.evaluate(() => { window.__autoplay = false; });
+  check('multiplayer: you caught = you become a System player (black and red car, wide view)', await waitFor(page, `window.__shincao.race().players[0].role === 'system'`, 120000)
+    && (await page.textContent('.race-banner')).includes('System'));
+  const r3 = await race();
+  check('multiplayer: System car appears behind the leader, no chain attack button', r3.players[0].state.car.id === 'system' && r3.players[0].state.distance < r3.players[1].state.distance
+    && await page.locator('button.attack').isHidden());
+  await wait(page, 1000);
+  await page.screenshot({ path: `${shots}/29-race-system.png` });
+  await context.close();
+}
+{
+  // Short race (bots make many mistakes, content pack fixture): the end, the ranking, the coins, back to solo.
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', profile: testProfile({ coins: 0 }) };
+  const { context, page, errors } = await open(mobile, null, '&raceseed=12&content=/fixtures/fast-race.json');
+  await page.tap('.open-race');
+  await page.tap('.race-count-button[data-players="4"]');
+  await page.tap('.race-start');
+  const done = await waitFor(page, `window.__shincao.raceResultsOpen()`, 240000);
+  const r = await page.evaluate(() => window.__shincao.race());
+  check('multiplayer (4 players, 12 lanes): race ends when the last runner is caught', done && r.over && r.caught.length === 4 && r.ranking.length === 4, `${Math.round(r.tick / 60)} s`);
+  const rows = await page.locator('.race-result').count();
+  const coins = (await page.evaluate(() => window.__shincao.profile())).coins;
+  check('multiplayer: ranking screen with every player, coins of the race credited', rows === 4 && coins > 0 && (await page.textContent('.race-coins')).includes(String(coins)), `${coins} coins`);
+  await page.screenshot({ path: `${shots}/30-race-results.png` });
+  await page.tap('.race-menu');
+  const solo = await snap(page);
+  check('multiplayer: back to the solo menu on 3 lanes', solo.phase === 'ready' && solo.player.lane === 1 && solo.obstacles.every((o) => !o.active || o.lane < 3)
+    && (await page.evaluate(() => window.__shincao.race())) === null);
+  check('multiplayer: no console error', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- GENESIS Engine graphics contract ----------
 {
   const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } }, null, '&seed=2026&pack=/testpack/pack.json');
@@ -701,6 +770,31 @@ const waitFor = (page, expression, timeout) => page.waitForFunction(expression, 
   const { readFile } = await import('node:fs/promises');
   const onDisk = JSON.parse(await readFile('genesis/adapter.json', 'utf8'));
   check('genesis/adapter.json is up to date with the game', JSON.stringify(onDisk) === JSON.stringify(exported.adapter));
+  const defaultOnDisk = JSON.parse(await readFile('genesis/default-content.json', 'utf8'));
+  check('genesis/default-content.json is up to date with the game', JSON.stringify(defaultOnDisk) === JSON.stringify(exported.content));
+  check('adapter v3 describes the content pack (sections, enums, export paths)', onDisk.version === 3 && Object.keys(onDisk.content.sections).length >= 30
+    && onDisk.content.enums.spriteKeys.length === onDisk.sprites.length && onDisk.exports.content.file === 'public/content/content.json');
+  await context.close();
+}
+{
+  // Content pack made with GENESIS Engine: the default one changes nothing, the example adds a chain, an obstacle, an outfit.
+  const mobile = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR' };
+  const { context, page, errors } = await open(mobile, null, '&seed=2026&content=/genesis/default-content.json');
+  const report = await page.evaluate(() => window.CONTENT_REPORT);
+  check('default content pack: read, no warning, nothing added', report.applied.length >= 30 && report.warnings.length === 0 && report.added.length === 0, report.warnings.join(' | '));
+  await page.goto(`${base}&seed=2026&content=/genesis/example-content.json`);
+  await page.waitForFunction(() => window.__shincao);
+  const example = await page.evaluate(() => window.CONTENT_REPORT);
+  check('example content pack: applied without warning, 6 things added + texts', example.warnings.length === 0 && example.added.filter((a) => !a.startsWith('texts.')).length === 6, example.warnings.join(' | '));
+  check('content pack: title changed', (await page.textContent('.ready h1')) === 'SHIN CAO RUNNERS X');
+  await page.tap('.open-shop');
+  const neon = page.locator('.shop-card[data-id="neon"]');
+  check('content pack: the new chain is sold in the shop with its name and price', (await neon.count()) === 1 && (await neon.textContent()).includes('Néon') && (await neon.textContent()).includes('2200'));
+  await page.tap('.shop-tab[data-tab="outfits"]');
+  check('content pack: the new outfit is sold too', (await page.locator('.shop-card[data-id="accessory.bandana"]').textContent()).includes('Bandana'));
+  await page.tap('.panel.shop .close');
+  const run = await page.evaluate(() => { const o = window.__shincao.snapshot(); return o.obstacles.length; });
+  check('content pack: the game still starts and runs', run > 0 && errors.length === 0, errors.join(' | '));
   await context.close();
 }
 

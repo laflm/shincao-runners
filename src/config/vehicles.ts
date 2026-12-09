@@ -28,10 +28,14 @@ export interface VehicleDef {
   wreckPenalty: number;
   /** HUD: the gauge blinks under this fraction of fuel. */
   lowFuel: number;
+  /** Sold (upgraded) in the shop. false = special vehicle (System players' car). */
+  shop: boolean;
 }
 
 export const VEHICLES = {
-  car: { driveSprite: 'vehicle.car', fuel: 6, fuelPerLevel: 1, speedBoost: 8, boostPerLevel: 1.5, maxLevel: 5, upgradeCosts: [400, 800, 1600, 3200], pushBackOnSteal: 15, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25 },
+  car: { driveSprite: 'vehicle.car', fuel: 6, fuelPerLevel: 1, speedBoost: 8, boostPerLevel: 1.5, maxLevel: 5, upgradeCosts: [400, 800, 1600, 3200], pushBackOnSteal: 15, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25, shop: true },
+  /** Black and red car of the System players in a multiplayer race (never parked, never sold). */
+  system: { driveSprite: 'vehicle.system_car', fuel: 0, fuelPerLevel: 0, speedBoost: 0, boostPerLevel: 0, maxLevel: 1, upgradeCosts: [], pushBackOnSteal: 0, exitProtection: 0, wreckPenalty: 0, lowFuel: 0, shop: false },
 } satisfies Record<string, VehicleDef>;
 
 export type VehicleId = keyof typeof VEHICLES;

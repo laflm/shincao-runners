@@ -57,7 +57,7 @@ export function stopDriving(state: GameState, wrecked: boolean): void {
 
 /** Burns fuel; an empty tank ends the ride. */
 export function updateVehicle(state: GameState, dt: number): void {
-  if (!state.car.active) return;
+  if (!state.car.active || state.rules.keepVehicle) return; // race rule: the vehicle is kept until the end
   state.car.fuel = Math.max(0, state.car.fuel - dt);
   if (state.car.fuel <= 0) stopDriving(state, false);
 }

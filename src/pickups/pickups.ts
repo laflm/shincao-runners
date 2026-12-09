@@ -15,8 +15,8 @@ const KINDS = Object.keys(PICKUPS) as PickupKind[];
 const BONUS_KINDS = KINDS.filter((k) => pickupDef(k).bonus !== null);
 
 /** Fixed pool: pickups are reused, never created during a run. */
-export const createPickupPool = (): Pickup[] =>
-  Array.from({ length: PICKUP_SETTINGS.poolSize }, () => ({ active: false, kind: 'coin' as PickupKind, lane: 0, z: 0 }));
+export const createPickupPool = (bands = 1): Pickup[] =>
+  Array.from({ length: PICKUP_SETTINGS.poolSize * bands }, () => ({ active: false, kind: 'coin' as PickupKind, lane: 0, z: 0 }));
 
 function spawn(pool: Pickup[], kind: PickupKind, lane: number, z: number): boolean {
   for (const p of pool) {

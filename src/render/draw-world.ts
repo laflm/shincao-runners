@@ -27,8 +27,9 @@ function drawBuilding(list: DrawList, view: Viewport, store: AssetStore, buildin
   side: number, zNear: number, zFar: number): void {
   const c = THEME.colors;
   const sign = side === 0 ? -1 : 1;
-  const inner = sign * SCENERY.buildingOffset;
-  const outer = sign * (SCENERY.buildingOffset + SCENERY.buildingWidth);
+  const edge = (LANES.count * LANES.width) / 2 + SCENERY.buildingGap;
+  const inner = sign * edge;
+  const outer = sign * (edge + SCENERY.buildingWidth);
   const color = building.colorIndex === 0 ? c.buildingA : c.buildingB;
 
   // Wall facing the road, then the face turned towards the camera.

@@ -19,6 +19,7 @@ export interface HudCallbacks {
   onOpenChains(): void;
   onOpenCharacter(): void;
   onOpenShop(): void;
+  onOpenMultiplayer(): void;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement) {
@@ -91,6 +92,8 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   onPress(chainsButton, callbacks.onOpenChains);
   const shopButton = element('button', 'open-shop', menu);
   onPress(shopButton, callbacks.onOpenShop);
+  const raceButton = element('button', 'open-race', menu);
+  onPress(raceButton, callbacks.onOpenMultiplayer);
   const attack = createAttackButton(root, callbacks.onAttack);
 
   const over = element('div', 'panel over', root);
@@ -138,6 +141,7 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       chainsButton.textContent = translate(next, 'chains');
       characterButton.textContent = translate(next, 'character');
       shopButton.textContent = translate(next, 'shop');
+      raceButton.textContent = translate(next, 'multiplayer');
       shownCoins = -1;
       shownBalance = '';
       attack.setLabel(translate(next, 'attack'));

@@ -1,0 +1,6 @@
+{
+  "format": "shincao-content",
+  "version": 1,
+  "game": "shin-cao-runners",
+  "multiplayer": { "countdown": 1, "bots": { "freezePerSecond": 3, "freezeTime": 1.5 } }
+}

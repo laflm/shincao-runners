@@ -21,17 +21,24 @@ import type { GameState } from './state';
 
 export { speedAt };
 
-/** A mistake: the shield bonus absorbs it, otherwise the agents come closer. */
-function penalize(state: GameState, amount: number, source: string): void {
+/**
+ * A mistake: the shield bonus absorbs it, otherwise the agents come closer and the runner stumbles.
+ * Also used by multiplayer races for hits between players. Returns true if the hit counted.
+ */
+export function penalize(state: GameState, amount: number, source: string): boolean {
   if (consumeShield(state.bonuses)) {
     state.grace = PICKUP_SETTINGS.shieldGrace; // no new hit for a moment, no stumble
-    return;
+    return false;
   }
-  registerHit(state.pursuit, amount, source);
+  return registerHit(state.pursuit, amount, source);
 }
 
-/** While driving, a hit wrecks the car, unless the shield absorbs it. */
-function crash(state: GameState): void {
+/** While driving, a hit wrecks the car (solo) or slows it (race rule keepVehicle), unless the shield absorbs it. */
+function crash(state: GameState, amount: number, source: string): void {
+  if (state.rules.keepVehicle) {
+    penalize(state, amount, source);
+    return;
+  }
   if (consumeShield(state.bonuses)) {
     state.grace = PICKUP_SETTINGS.shieldGrace; // no new hit for a moment, no stumble
     return;
@@ -57,7 +64,7 @@ function resolveHits(state: GameState): void {
     const side = isSideContact(player, obstacle.lane);
     if (state.car.active) {
       obstacle.hit = true;
-      crash(state);
+      crash(state, def.penalty, def.sprite);
     } else if (def.vehicle && side) {
       obstacle.active = false; // the player is now in it
       startDriving(state, def.vehicle);
@@ -74,7 +81,7 @@ function resolveHits(state: GameState): void {
     const def = enemyDef(enemy.kind);
     if (state.car.active) {
       enemy.hit = true;
-      crash(state);
+      crash(state, def.contactPenalty, def.sprite);
     } else if (isSideContact(player, enemy.lane)) {
       sideHit(state, def.sprite);
     } else {
@@ -86,7 +93,7 @@ function resolveHits(state: GameState): void {
   const bullet = findBulletHit(player, state.bullets, distance);
   if (bullet) {
     bullet.active = false;
-    if (state.car.active) crash(state);
+    if (state.car.active) crash(state, BULLET.penalty, BULLET.sprite);
     else penalize(state, BULLET.penalty, BULLET.sprite);
   }
 }
@@ -112,9 +119,11 @@ export function stepSimulation(state: GameState, actions: readonly MoveAction[])
   const dt = SIMULATION.step;
   for (const action of actions) applyAction(state, action);
   updatePlayer(state.player, dt);
-  const stumble = state.pursuit.invulnerable > 0 && state.attack.dash <= 0 && !state.car.active ? PURSUIT.stumbleSpeedFactor : 1;
-  state.speed = speedAt(state.distance) * stumble + state.attack.dashBoost + state.car.boost;
+  const slowed = !state.car.active || state.rules.keepVehicle;
+  const stumble = state.pursuit.invulnerable > 0 && state.attack.dash <= 0 && slowed ? PURSUIT.stumbleSpeedFactor : 1;
+  state.speed = speedAt(state.rules.paceByTime ? state.pace : state.distance) * stumble + state.attack.dashBoost + state.car.boost;
   state.distance += state.speed * dt;
+  state.pace += speedAt(state.pace) * dt;
   updateTrack(state.track, state.obstacles, state.enemies, state.distance, state.pickups);
   updateTutorial(state);
   moveObstacles(state.obstacles, dt);

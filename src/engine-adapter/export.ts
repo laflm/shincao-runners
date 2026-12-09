@@ -1,5 +1,6 @@
 import { paintPlaceholder } from '../assets/placeholders';
 import { SPRITE_KEYS } from '../config/assets';
+import { defaultContent } from '../content/export';
 import { buildAdapter, buildDefaultManifest, spriteFileName } from './genesis-adapter';
 
 /**
@@ -9,5 +10,5 @@ import { buildAdapter, buildDefaultManifest, spriteFileName } from './genesis-ad
 export function exportGenesis() {
   const files: Record<string, string> = {};
   for (const key of SPRITE_KEYS) files[spriteFileName(key)] = paintPlaceholder(key).toDataURL('image/png');
-  return { adapter: buildAdapter(), manifest: buildDefaultManifest(), files };
+  return { adapter: buildAdapter(), manifest: buildDefaultManifest(), content: defaultContent(), files };
 }

@@ -6,7 +6,7 @@ import type { VehicleId } from '../config/vehicles';
 import { createPlayer, type PlayerState } from '../entities/player';
 import { createBulletPool, createEnemyPool, type Bullet, type Enemy } from '../world/enemies';
 import { createVehicleState, type VehicleState } from '../vehicles/drive';
-import { createObstaclePool, createTrack, updateTrack, type Obstacle, type TrackState } from '../world/track';
+import { bandCount, createObstaclePool, createTrack, updateTrack, type Obstacle, type TrackState } from '../world/track';
 import { createBonuses, type BonusTimers } from '../pickups/bonuses';
 import { createPickupPool, type Pickup } from '../pickups/pickups';
 import { createTutorial, type TutorialState } from '../run-flow/tutorial';
@@ -23,6 +23,18 @@ export interface StateOptions {
   vehicleLevels?: Partial<Record<VehicleId, number>>;
   /** Guided first run (src/config/tutorial.ts): the normal course starts after its steps. */
   tutorial?: boolean;
+  /** Lane where the player starts (default LANES.start). Used by multiplayer races. */
+  startLane?: number;
+  /** Rules of a multiplayer race (src/config/multiplayer.ts). Default: solo rules. */
+  rules?: Partial<RunRules>;
+}
+
+/** Rules that change between solo and a multiplayer race. */
+export interface RunRules {
+  /** true = the running speed follows the race time (same for everyone), not the player's own distance. */
+  paceByTime: boolean;
+  /** true = a stolen vehicle is kept until the end: no fuel, a hit slows instead of wrecking it. */
+  keepVehicle: boolean;
 }
 
 export interface RunStats {
@@ -64,6 +76,9 @@ export interface GameState {
   tutorial: TutorialState | null;
   /** Revives used in this run (src/run-flow/revive.ts). */
   revives: number;
+  rules: RunRules;
+  /** Distance a runner without any mistake would have covered (speed reference when rules.paceByTime). */
+  pace: number;
   stats: RunStats;
   over: boolean;
   endCause: EndCause | null;
@@ -72,15 +87,19 @@ export interface GameState {
 export function createState(seed: number, options: StateOptions = {}): GameState {
   const hazards = options.obstacles ?? true;
   const tutorial = hazards && (options.tutorial ?? false) && TUTORIAL.enabled;
+  const bands = bandCount();
+  const player = createPlayer();
+  if (options.startLane !== undefined) player.lane = player.x = options.startLane;
   const state: GameState = {
-    seed, tick: 0, distance: 0, speed: SPEED.start, player: createPlayer(),
+    seed, tick: 0, distance: 0, speed: SPEED.start, player,
     // During the tutorial the course is off: the tutorial places its own rows, then turns it on.
     track: createTrack(seed, hazards && !tutorial),
-    obstacles: createObstaclePool(), enemies: createEnemyPool(), bullets: createBulletPool(),
+    obstacles: createObstaclePool(bands), enemies: createEnemyPool(bands), bullets: createBulletPool(bands),
     pursuit: createPursuit(),
     attack: createAttack(options.chain ?? CHAIN_SETTINGS.starter, options.chainLevel ?? 1),
     shots: createShotPool(), car: createVehicleState(options.vehicleLevels),
-    pickups: createPickupPool(), bonuses: createBonuses(), grace: 0, tutorial: tutorial ? createTutorial() : null, revives: 0,
+    pickups: createPickupPool(bands), bonuses: createBonuses(), grace: 0, tutorial: tutorial ? createTutorial() : null, revives: 0,
+    rules: { paceByTime: false, keepVehicle: false, ...options.rules }, pace: 0,
     stats: { attacks: 0, defeated: 0, destroyed: 0, steals: 0, wrecks: 0, bumps: 0, sideHits: 0, coins: 0, bonuses: 0 },
     over: false, endCause: null,
   };

@@ -42,5 +42,5 @@ export const CAMERA = {
   transitionTime: 0.6,
 };
 
-/** Farthest depth any view can show (the course is generated up to there). */
-export const MAX_FAR_DEPTH = Math.max(...Object.values(CAMERA_VIEWS).map((v) => v.farDepth));
+/** Farthest depth any view can show (the course is generated up to there). A function: a content pack may change the views. */
+export const maxFarDepth = (): number => Math.max(...Object.values(CAMERA_VIEWS).map((v) => v.farDepth));

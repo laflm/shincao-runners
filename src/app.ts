@@ -33,6 +33,10 @@ import { createEndScreens } from './ui/end-screens';
 import { createHud } from './ui/hud';
 import { createIntroPanel } from './ui/intro-panel';
 import { createShopPanel } from './ui/shop-panel';
+import { createRaceUi } from './ui/race-ui';
+import { RaceMode } from './multiplayer/race-mode';
+import { rivalViews } from './render/draw-rivals';
+import type { OtherPlayer } from './render/draw-entities';
 import { createCamera, fitViewport, type Viewport } from './world/projection';
 import { createScenery } from './world/scenery';
 
@@ -181,12 +185,28 @@ export async function startApp(): Promise<void> {
     if (CHARACTER_SETTINGS.openCreatorOnFirstLaunch && !data.appearance.created) openCreator(true);
   });
 
+  // Multiplayer race (src/multiplayer): you + bots on 3 lanes per player. ?raceseed= forces one course (tests).
+  const raceSeedParam = Number.parseInt(params.get('raceseed') ?? '', 10);
+  const raceUi = createRaceUi(ui, {
+    onStart: (players) => { if (!raceMode.active) raceMode.start(players); },
+    onBack: () => {},
+    onAgain: () => { raceMode.exit(); raceMode.start(); },
+    onMenu: () => raceMode.exit(),
+  });
+  const raceMode = new RaceMode(profile, raceUi, () => { session.toMenu(); endFlow.newRun(); },
+    Number.isFinite(raceSeedParam) ? raceSeedParam : null);
+
   // While a menu or end screen is open, game inputs are ignored.
-  const menuOpen = (): boolean => chains.isOpen() || character.isOpen() || shop.isOpen() || intro.isOpen() || endScreens.current() !== null;
-  const onAction = (action: Action): void => { if (!menuOpen()) session.handle(action); };
+  const menuOpen = (): boolean => chains.isOpen() || character.isOpen() || shop.isOpen() || intro.isOpen()
+    || endScreens.current() !== null || raceUi.isSetupOpen() || raceUi.isResultsOpen();
+  const onAction = (action: Action): void => {
+    if (menuOpen()) return;
+    if (raceMode.active) raceMode.handle(action);
+    else session.handle(action);
+  };
   const setLocale = (locale: Locale): void => {
     saveLocale(locale);
-    for (const part of [hud, chains, character, shop, endScreens, intro]) part.setLocale(locale);
+    for (const part of [hud, chains, character, shop, endScreens, intro, raceUi]) part.setLocale(locale);
   };
   const hud = createHud(ui, {
     onTogglePause: () => session.handle('pause'),
@@ -195,8 +215,9 @@ export async function startApp(): Promise<void> {
     onOpenChains: () => chains.open(data),
     onOpenCharacter: () => openCreator(false),
     onOpenShop: () => { afterShop = null; shop.open(profile); },
+    onOpenMultiplayer: () => raceUi.openSetup(),
   }, store, sequence.length === 0);
-  for (const part of [hud, chains, character, shop, endScreens, intro]) part.setLocale(loadLocale());
+  for (const part of [hud, chains, character, shop, endScreens, intro, raceUi]) part.setLocale(loadLocale());
   hud.attack.setIcon(store.get(chainDefIcon(data.equipped)));
 
   // First launch: story and starter chain, then the character creation, then the guided run.
@@ -208,7 +229,7 @@ export async function startApp(): Promise<void> {
 
   bindKeyboard(window, onAction);
   // A tap anywhere starts the run; the interface lets pointer events through.
-  bindTouch(host, onAction, () => { if (!menuOpen()) session.primary(); });
+  bindTouch(host, onAction, () => { if (!menuOpen() && !raceMode.active) session.primary(); });
   const gamepad = new GamepadReader();
 
   const resize = (): void => {
@@ -223,8 +244,8 @@ export async function startApp(): Promise<void> {
   window.addEventListener('resize', resize);
   resize();
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) session.pause(); });
-  window.addEventListener('blur', () => session.pause());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { session.pause(); raceMode.pause(); } });
+  window.addEventListener('blur', () => { session.pause(); raceMode.pause(); });
 
   let previous: number | null = null;
   let lastPhase: Phase = session.phase;
@@ -235,6 +256,11 @@ export async function startApp(): Promise<void> {
     const elapsed = previous === null ? 0 : Math.max(0, (now - previous) / 1000);
     previous = now;
     pollGamepad(gamepad, onAction);
+    if (raceMode.active) {
+      raceFrame(elapsed);
+      requestAnimationFrame(frame);
+      return;
+    }
     session.update(elapsed);
     const state = session.state;
     // A new run (restart, new run, back to the menu): nothing credited yet.
@@ -275,11 +301,38 @@ export async function startApp(): Promise<void> {
     }
     requestAnimationFrame(frame);
   };
+  /** One frame of a multiplayer race: your own copy of the course, with the other players drawn in it. */
+  const noFuel = { active: false, id: 'car', fuel: 0, maxFuel: 0, boost: 0, levels: { car: 1, system: 1 } } as const;
+  const raceFrame = (elapsed: number): void => {
+    raceMode.update(elapsed);
+    const s = raceMode.session;
+    if (!s) return;
+    const me = s.player;
+    const state = me.state;
+    if (state.seed !== buildingsSeed) {
+      buildingsSeed = state.seed;
+      buildings = createScenery(buildingsSeed);
+    }
+    const others: readonly OtherPlayer[] = rivalViews(s.race, me);
+    buildScene(list, view, state, buildings, store, others);
+    renderer.render(list);
+    hud.setPhase(s.phase === 'paused' ? 'paused' : 'running', state.distance);
+    hud.setDistance(state.distance);
+    hud.setGauge(me.role === 'system' ? 0 : state.pursuit.gauge);
+    hud.setFuel(noFuel as never); // race rule: the car is kept, no fuel gauge
+    hud.setRunCoins(state.stats.coins);
+    hud.setBonuses(state.bonuses);
+    hud.setTutorial('');
+    // A System player only steers: no chain attack.
+    hud.attack.setVisible(me.role !== 'system');
+    hud.attack.setCooldown(attackReadiness(state), state.attack.cooldown);
+  };
   requestAnimationFrame(frame);
 
   // Read-only hooks for the test bots and the GENESIS export tool (?bot=1).
   if (params.has('bot')) {
     const { autopilot } = await import('./dev/autopilot');
+    const { botActions } = await import('./multiplayer/bots');
     const { exportGenesis } = await import('./engine-adapter/export');
     Object.assign(window, {
       __shincao: {
@@ -305,6 +358,19 @@ export async function startApp(): Promise<void> {
         /** Camera used this frame (blend 0 = run view, 1 = drive view) and the view size. */
         camera: () => ({ ...view.cam, width: view.width, height: view.height }),
         genesisExport: exportGenesis,
+        /** Multiplayer race now (null in solo). */
+        race: () => {
+          const s = raceMode.session;
+          return s ? { phase: s.phase, me: s.me, countdown: s.countdown, ...structuredClone({ ...s.race, players: s.race.players.map((p) => ({ ...p })) }) } : null;
+        },
+        /** Test bot plays your runner in the race (same autopilot as the bots). */
+        raceAutopilot: () => {
+          const s = raceMode.session;
+          if (!s || s.phase !== 'running' || s.player.role !== 'runner') return null;
+          return botActions(s.race, s.player)[0] ?? null;
+        },
+        raceSetupOpen: () => raceUi.isSetupOpen(),
+        raceResultsOpen: () => raceUi.isResultsOpen(),
       },
     });
   }

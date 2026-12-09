@@ -137,10 +137,10 @@ describe('animations in a run', () => {
   });
 });
 
-describe('GENESIS adapter (version 2)', () => {
+describe('GENESIS adapter (version 3)', () => {
   it('lists the layers in drawing order with their pieces, the grid and the colours', () => {
     const adapter = buildAdapter();
-    expect(adapter.version).toBe(2);
+    expect(adapter.version).toBe(3);
     expect(adapter.layers.map((l) => l.slot)).toEqual(LAYERS.map((l) => l.slot));
     expect(adapter.layers.find((l) => l.slot === 'chain')!.items).toEqual({ spark: 'layer.chain.spark', breaker: 'layer.chain.breaker', phantom: 'layer.chain.phantom' });
     expect(adapter.layers.find((l) => l.slot === 'shirt')!.tint).toBe(null);

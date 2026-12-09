@@ -27,6 +27,7 @@ export function saveLocale(locale: Locale): void {
 }
 
 export function translate(locale: Locale, key: keyof Messages, value?: number): string {
-  const text = LOCALES[locale][key];
+  // A text missing in this language (new key from a content pack): English, then the key itself.
+  const text = (LOCALES[locale] as Record<string, string>)[key] ?? (LOCALES.en as Record<string, string>)[key] ?? String(key);
   return value === undefined ? text : text.replace('{value}', String(value));
 }

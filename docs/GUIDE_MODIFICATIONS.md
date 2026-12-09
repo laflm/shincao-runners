@@ -1,4 +1,4 @@
-# Modification guide (steps 1 to 6)
+# Modification guide (steps 1 to 6, multiplayer)
 
 All tunable values are in `src/config/`. After any change run `npm test`, then `npm run dev` and play.
 
@@ -34,6 +34,10 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Shop screen | `src/ui/shop-panel.ts`, `src/ui/styles.css` (`.shop`) |
 | End of run: screen order, revive rules | `src/config/run-flow.ts` |
 | End screens (Continue?, rewards, go to the shop?) | `src/ui/end-screens.ts`, logic in `src/run-flow/end-flow.ts` |
+| Which config GENESIS Engine can edit (content pack) | `src/content/sections.ts`, rules in `src/content/rules.ts` |
+| Content pack file read at start-up | `src/config/content.ts`, `public/content/content.json` |
+| Multiplayer race: players, lanes, contacts, System players, rewards, bots | `src/config/multiplayer.ts` |
+| Multiplayer screens (setup, place, players, results) | `src/ui/race-ui.ts`, `src/ui/styles.css` (`.race-*`) |
 | Intro story at the first launch | `src/config/intro.ts`, texts `intro_*` |
 | Guided first run (tutorial) | `src/config/tutorial.ts`, logic in `src/run-flow/tutorial.ts` |
 | Attack button look | `src/ui/attack-button.ts`, `src/ui/styles.css` |
@@ -290,6 +294,105 @@ Placements: `goLeft`, `goRight`, `jump`, `slide`, `attack` (what each one puts o
 ### Connect the shared GENESIS ARCADE account later
 `src/profile/shared-profile.ts`: write a new `ProfileBackend` (`read()` returns the saved JSON text, `write(raw)` saves it) for the server, and pass it to `new SharedProfile(myBackend)` in `src/app.ts`. Nothing else in the game changes.
 
+## GENESIS Engine: graphics AND game data
+
+GENESIS Engine edits two things, without touching the code:
+- **graphics**: `public/assets/pack/pack.json` + PNG (see "Graphics pack" above);
+- **game data**: `public/content/content.json` (content pack). Every config object listed in
+  `src/content/sections.ts` can be changed there: chains, prices, obstacles, enemies, speeds, gauge,
+  views, economy, revive, tutorial, intro, controls, colours, texts, layer order.
+
+Files for GENESIS Engine (all in `genesis/`, explained in `genesis/README.md`): `adapter.json` (version 3,
+with the `content` schema), `default-content.json` (all current values), `example-content.json`, `default-pack/`,
+`PATCH_NOTES.md`. After ANY change in `src/config/`, `src/i18n/` or the sprite catalog, run `npm run genesis`
+(the bots fail if these files are out of date) and give the whole `genesis/` folder to GENESIS Engine.
+
+### Make a new config editable in GENESIS Engine
+1. Keep the values in one exported object in `src/config/` (example: `export const DRIFT = { power: 3, time: 0.5 };`).
+2. Add one line in `src/content/sections.ts`:
+   ```ts
+   drift: { target: DRIFT, kind: 'settings', file: 'src/config/drift.ts', note: 'Drift power and time.' },
+   ```
+   `kind`: `settings` (values), `table` (entries by id, new ids allowed), `nested` (table of tables), `fixed` (entries by id, no new ids).
+3. If a field takes only some values, add its rule in `src/content/rules.ts` (`ENUMS`), a colour in `COLORS`, a field that may be null in `NULLABLE`.
+4. `npm run genesis`. The schema, the default content and the loading follow by themselves.
+
+### Try a content pack
+`index.html?content=genesis/example-content.json` (served file) or any URL. In the console: `CONTENT_REPORT`
+(applied sections, added entries, refused values with the reason). `?content=none` ignores `public/content/content.json`.
+
+### Example: a cheaper Breaker and a new obstacle, without code
+`public/content/content.json`:
+```json
+{
+  "chains": { "breaker": { "price": 900 } },
+  "sprites": { "obstacle.trash": { "like": "obstacle.cone", "notes": "Trash can" } },
+  "obstacles": { "trash": { "like": "cone", "sprite": "obstacle.trash", "weight": 3, "color": "#4caf50" } }
+}
+```
+Then draw `obstacle_trash.png` in the graphics pack (otherwise a labelled box is drawn).
+
+## Multiplayer race (against bots, online later)
+
+### How it works
+- `src/multiplayer/race.ts`: a race = one copy of the course per player (same seed, so the same road), each
+  simulated by the solo simulation, then `src/multiplayer/contacts.ts` adds the contacts between players.
+- The road has `MULTIPLAYER.lanesPerPlayer` lanes per player (`src/multiplayer/lanes.ts`); the course is
+  generated band by band (`src/world/track.ts`), so every band keeps a free lane and its own walls.
+- Race rules for every runner (`MULTIPLAYER.rules`): `paceByTime` (everybody runs at the race pace; a mistake
+  slows you down, it is the only way to overtake) and `keepVehicle` (a stolen car is kept to the end: no fuel,
+  a hit slows it instead of wrecking it).
+- Caught = out: the player becomes a System player (`src/multiplayer/system-car.ts`, vehicle `system`).
+- Ranking (`src/multiplayer/ranking.ts`): last caught = 1st, then each hit of a System player on the leader
+  moves that System player up one place.
+- `src/multiplayer/race-session.ts`: countdown, pause, inputs of each player (`InputSource`: local, bot;
+  online = a new remote source), record and replay (`runRaceReplay`).
+- Bots: `src/multiplayer/bots.ts` (settings in `MULTIPLAYER.bots`).
+- Screens: `src/ui/race-ui.ts` (setup, overlay, results), the app side in `src/multiplayer/race-mode.ts`.
+- Other players are drawn by `src/render/draw-rivals.ts` (sprites `rival.runner`, `vehicle.car`, `vehicle.system_car`
+  with a coloured ring = `MULTIPLAYER.colors`).
+Every value of `src/config/multiplayer.ts` is also editable in GENESIS Engine (content section `multiplayer`).
+
+### Change the number of players or lanes
+`src/config/multiplayer.ts`:
+```ts
+minPlayers: 2,
+maxPlayers: 4,        // e.g. 6 (add 2 colours in `colors` and names in `botNames`)
+lanesPerPlayer: 3,    // 2 players x 3 = 6 lanes
+defaultPlayers: 4,
+```
+
+### Change the contacts between players
+```ts
+contacts: { width: 0.6, depth: 0.9, sidePenalty: 20, rearPenalty: 25 },
+```
+Side contact = a hit for both (`sidePenalty`), contact from behind = a hit for the one in front (`rearPenalty`).
+Example: `rearPenalty: 0` makes contacts from behind harmless.
+
+### Change the System players
+```ts
+system: { startBehind: 30, speedBonus: 5, aheadSlow: 3, hitPenalty: 30, knockBack: 14, hitCooldown: 2.5 },
+leaderCaughtBonus: 300,              // leader caught by the System itself
+placeRewards: [400, 200, 100, 50],   // coins per place
+```
+Example: `speedBonus: 8` = System players catch up faster; `hitCooldown: 5` = fewer hits.
+
+### Make the bots easier or harder
+```ts
+bots: { steerRange: 25, attacks: true, steal: true, dodgeSystem: 6, freezePerSecond: 0.12, freezeTime: 0.7 },
+```
+`freezePerSecond`: chance per second that a bot "freezes" (and makes mistakes): `0.05` = harder, `0.3` = easier.
+`steal: false` = bots never steal cars.
+
+### Keep the solo rules in a race (for a test)
+`rules: { paceByTime: false, keepVehicle: false }`: speed follows each player's distance again (the leader gets
+faster) and cars run out of fuel.
+
+### Prepare online play
+Write a class that implements `InputSource` (`take(race, player)` returns the actions received for that player
+this step) and give it to the players that are not on this device, in `RaceSession` (`sources`). Every device
+simulates the whole race from the same seed and the same inputs: `runRaceReplay` already does exactly that.
+
 ## Examples
 
 ### Make the jump higher and longer
@@ -498,6 +601,8 @@ verticalForgiveness: 0.2,  // was 0.12
 - `pickups/` coins and bonuses on the road (`pickups.ts`), pick up (`collect.ts`), bonus timers and effects (`bonuses.ts`)
 - `economy/` score and rewards of a run (`rewards.ts`)
 - `shop/` what is owned (`ownership.ts`) and buying (`purchase.ts`)
+- `multiplayer/` race (`race.ts`), contacts (`contacts.ts`), System players (`system-car.ts`), ranking (`ranking.ts`), bots (`bots.ts`), lanes per player (`lanes.ts`), session and replay (`race-session.ts`), app side (`race-mode.ts`)
+- `content/` content pack from GENESIS Engine: editable sections (`sections.ts`), value rules (`rules.ts`), applying (`apply.ts`), loading (`load.ts`), default content and schema (`export.ts`)
 - `run-flow/` tutorial (`tutorial.ts`), revive (`revive.ts`), end screens sequence (`end-flow.ts`)
 - `dev/` test autopilot (used only by tests and bots)
 - `input/` keyboard, swipe, gamepad, all producing the same actions
@@ -507,4 +612,4 @@ verticalForgiveness: 0.2,  // was 0.12
 If you move a file, update the `import` lines that point to it; `npm run build` lists any broken one.
 
 ## Not there yet
-Vehicle upgrades in the shop (the levels exist in `src/config/vehicles.ts`), multiplayer (next), planes (later), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.
+Online multiplayer (the race is ready for it, see "Prepare online play"), planes (later), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.

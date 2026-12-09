@@ -20,7 +20,15 @@ export const AUTOPILOT = {
   enterPassable: 0.15,
   /** Steal mode: starts the lane change when the parked car is this close (seconds). */
   stealLead: 0.04,
+  /** Multiplayer: never move next to another player closer than this along the road (world units). */
+  rivalGap: 1.6,
 };
+
+/** Other players of a race, as seen by the bot (lane they are in or going to, and distance). */
+export interface Rival { lane: number; x: number; distance: number }
+let rivals: readonly Rival[] = [];
+const rivalNear = (state: GameState, lane: number): boolean =>
+  rivals.some((r) => (r.lane === lane || Math.round(r.x) === lane) && Math.abs(r.distance - state.distance) < AUTOPILOT.rivalGap);
 
 interface Threat { rel: number; time: number; length: number; closing: number; avoid: Avoid }
 const found: Threat = { rel: 0, time: 0, length: 0, closing: 1, avoid: 'block' };
@@ -30,7 +38,7 @@ const found: Threat = { rel: 0, time: 0, length: 0, closing: 1, avoid: 'block' }
  * while state.speed still holds the dash speed) gives its boost back.
  */
 function planSpeed(state: GameState): number {
-  const base = speedAt(state.distance) + state.car.boost;
+  const base = speedAt(state.rules.paceByTime ? state.pace : state.distance) + state.car.boost;
   const a = state.attack;
   if (a.dash > AUTOPILOT.jumpLead + 0.2) return state.speed;
   return Math.min(state.speed, base);
@@ -74,6 +82,7 @@ function nearest(state: GameState, lane: number, blocksOnly: boolean): Threat | 
 const clearance = (state: GameState, lane: number): number => nearest(state, lane, true)?.time ?? Infinity;
 
 function safeToEnter(state: GameState, lane: number): boolean {
+  if (rivalNear(state, lane)) return false;
   if (clearance(state, lane) <= AUTOPILOT.enterLead) return false;
   const ahead = nearest(state, lane, false);
   return !ahead || ahead.time > AUTOPILOT.enterPassable;
@@ -117,13 +126,14 @@ function stealChoice(state: GameState): MoveAction | null {
     // Only if nothing else blocks that lane right after the car.
     const others = state.obstacles.some((x) => x !== o && x.active && !x.hit && x.lane === o.lane
       && x.z > o.z && x.z - state.distance < state.speed * 1.2);
-    if (!others) return o.lane < p.lane ? 'left' : 'right';
+    if (!others && !rivalNear(state, o.lane)) return o.lane < p.lane ? 'left' : 'right';
   }
   return null;
 }
 
 /** Test bot only. `useAttacks` uses the chain, `steal` steals parked cars when possible. */
-export function autopilot(state: GameState, useAttacks = false, steal = false): MoveAction | null {
+export function autopilot(state: GameState, useAttacks = false, steal = false, others: readonly Rival[] = []): MoveAction | null {
+  rivals = others;
   const p = state.player;
   if (steal) {
     const take = stealChoice(state);
@@ -142,6 +152,7 @@ export function autopilot(state: GameState, useAttacks = false, steal = false): 
     // Lane with the most time before a block; ties go to the closest lane.
     let target = p.lane;
     for (let lane = 0; lane < LANES.count; lane += 1) {
+      if (lane !== p.lane && rivalNear(state, lane)) continue;
       const better = clearance(state, lane) - clearance(state, target);
       if (better > 0.1 || (Math.abs(better) <= 0.1 && Math.abs(lane - p.lane) < Math.abs(target - p.lane))) target = lane;
     }

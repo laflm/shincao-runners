@@ -79,3 +79,33 @@ Copy the exported files into `public/assets/pack/` of the game repository, then 
 - New entity sections: `entities.pickups.<id>` = `{ sprite, bonus }`, `entities.bonuses.<id>` = `{ icon, duration }`, `entities.specialItems.<id>` = `{ icon }`, `entities.effects` = `{ dash, shield }`.
 - Outfit pieces are now SOLD in the shop (price in `src/config/character.ts`). The shop shows each piece zoomed on its visible pixels (frame 11, facing the camera): draw frame 11 of every outfit with care.
 - GENESIS Engine should: accept the `pickup` category as its own group and preview `pickup.coin` with its `spin` animation.
+
+## Adapter version 3: every game value editable (content pack)
+- `adapter.version` is now **3**. Graphics fields are unchanged.
+- New `content` field: `sections.<name>` = `{ kind, file, note, schema }` for 38 sections (chains, obstacles, enemies,
+  speed, pursuit, pacing, camera views, economy, prices, revive, tutorial, intro, controls, theme, texts in 5 languages...),
+  `enums` (allowed values: sprite keys, chain ids, avoid modes, attack kinds, end screens, layer slots, locales...),
+  `layerOrder` (character drawing order) and `rules`.
+- Field types in a schema: `number`, `color` ("#rrggbb"), `boolean`, `string` (optional `enum` name, `nullable`),
+  `array` (`items`), `object` (`fields`), `table` (`entry` schema + `newEntries`).
+- New generated file `genesis/default-content.json` (all current values) and hand-written `genesis/example-content.json`.
+- New `exports` field: install paths of the graphics pack and of the content pack, and the test URL.
+- The game reads `content/content.json` at start-up (or `?content=<url>`), applies it before building anything,
+  and writes `CONTENT_REPORT` (applied, added, warnings) in the console.
+
+## Changes needed in GENESIS Engine (version 3)
+- Read `content.sections` and build one form per section from its schema (tables as lists of entries with "add from model").
+- Colour pickers for `color` fields, drop-downs for `enum` fields (values in `content.enums`; `spriteKeys` must include
+  the sprites added in the same pack), a texts table with the 5 languages side by side.
+- Export only the sections changed into `content.json`, next to `pack.json`.
+- When a new chain/obstacle/enemy/outfit is added, offer to create its sprites (copy of the model's sprite spec).
+
+## Multiplayer race (adapter still version 3, fields only added)
+- 55 sprites now (was 53). New:
+  - `vehicle.system_car` (160×144, 2 frames, animation `drive`): black and red car of a System player (a player caught by the System), seen from behind.
+  - `rival.runner` (96×160, 4 frames, animation `run`): another runner of the race seen from behind, NEUTRAL colours (the game draws a coloured ring under him: `multiplayer.colors`). New category `rival`.
+- Other players driving use `vehicle.car`. The local player keeps his layered character.
+- New vehicle `system` in `entities.vehicles` (never parked). New field `shop` in vehicles (false = not sold).
+- New content section `multiplayer` (players, lanes per player, contacts, System players, rewards, bots, colours `#rrggbb`).
+- Scenery: `buildingOffset` is replaced by `buildingGap` (distance from the road EDGE: the road gets wider in a race).
+- GENESIS Engine should: accept the `rival` category; preview `rival.runner` with a coloured ring for each of `multiplayer.colors`.

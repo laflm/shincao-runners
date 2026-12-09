@@ -1,6 +1,6 @@
 {
   "format": "genesis-adapter",
-  "version": 2,
+  "version": 3,
   "game": "shin-cao-runners",
   "pack": {
     "format": "genesis-pack",
@@ -9,6 +9,1826 @@
     "installPath": "public/assets/pack/",
     "imageLayout": "horizontal strip, frame 0 on the left, PNG with transparency",
     "resolution": "any; frames are scaled to worldSize, keep the frame aspect ratio"
+  },
+  "content": {
+    "format": "shincao-content",
+    "version": 1,
+    "game": "shin-cao-runners",
+    "file": "content/content.json",
+    "sections": {
+      "sprites": {
+        "kind": "table",
+        "file": "src/config/assets.ts",
+        "note": "Sprite catalog. New sprite: { \"like\": \"<existing key>\", ...fields to change }.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "category": {
+                "type": "string",
+                "enum": "spriteCategories"
+              },
+              "frameWidth": {
+                "type": "number"
+              },
+              "frameHeight": {
+                "type": "number"
+              },
+              "frames": {
+                "type": "number"
+              },
+              "animations": {
+                "type": "object",
+                "fields": {
+                  "idle": {
+                    "type": "object",
+                    "fields": {
+                      "frames": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      "fps": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              "anchor": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "worldSize": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "nullable": true
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          },
+          "newEntries": true
+        }
+      },
+      "vehicles": {
+        "kind": "table",
+        "file": "src/config/vehicles.ts",
+        "note": "Stealable vehicles: fuel, boost, upgrades.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "driveSprite": {
+                "type": "string",
+                "enum": "spriteKeys"
+              },
+              "fuel": {
+                "type": "number"
+              },
+              "fuelPerLevel": {
+                "type": "number"
+              },
+              "speedBoost": {
+                "type": "number"
+              },
+              "boostPerLevel": {
+                "type": "number"
+              },
+              "maxLevel": {
+                "type": "number"
+              },
+              "upgradeCosts": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "pushBackOnSteal": {
+                "type": "number"
+              },
+              "exitProtection": {
+                "type": "number"
+              },
+              "wreckPenalty": {
+                "type": "number"
+              },
+              "lowFuel": {
+                "type": "number"
+              },
+              "shop": {
+                "type": "boolean"
+              }
+            }
+          },
+          "newEntries": true
+        }
+      },
+      "bonuses": {
+        "kind": "fixed",
+        "file": "src/config/pickups.ts",
+        "note": "Bonus durations and HUD icons (a new bonus needs code for its effect).",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "duration": {
+                "type": "number"
+              },
+              "icon": {
+                "type": "string",
+                "enum": "spriteKeys"
+              }
+            }
+          },
+          "newEntries": false
+        }
+      },
+      "pickups": {
+        "kind": "fixed",
+        "file": "src/config/pickups.ts",
+        "note": "Coins and bonus pickups on the road.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "sprite": {
+                "type": "string",
+                "enum": "spriteKeys"
+              },
+              "value": {
+                "type": "number"
+              },
+              "bonus": {
+                "type": "string",
+                "nullable": true,
+                "enum": "bonusIds"
+              },
+              "height": {
+                "type": "number"
+              },
+              "weight": {
+                "type": "number"
+              },
+              "minDistance": {
+                "type": "number"
+              }
+            }
+          },
+          "newEntries": false
+        }
+      },
+      "pickupSettings": {
+        "kind": "settings",
+        "file": "src/config/pickups.ts",
+        "note": "Coin trails, bonus chance, magnet reach.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "poolSize": {
+              "type": "number"
+            },
+            "coinTrailChance": {
+              "type": "number"
+            },
+            "coinSpacing": {
+              "type": "number"
+            },
+            "maxCoinsPerTrail": {
+              "type": "number"
+            },
+            "coinMargin": {
+              "type": "number"
+            },
+            "bonusChance": {
+              "type": "number"
+            },
+            "collectDepth": {
+              "type": "number"
+            },
+            "collectLanes": {
+              "type": "number"
+            },
+            "magnetReach": {
+              "type": "number"
+            },
+            "shieldGrace": {
+              "type": "number"
+            },
+            "bonusPushesBack": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "obstacles": {
+        "kind": "table",
+        "file": "src/config/obstacles.ts",
+        "note": "Obstacles: geometry, how to get past (avoid), penalty, chance.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "sprite": {
+                "type": "string",
+                "enum": "spriteKeys"
+              },
+              "approachSpeed": {
+                "type": "number"
+              },
+              "penalty": {
+                "type": "number"
+              },
+              "avoid": {
+                "type": "string",
+                "enum": "avoid"
+              },
+              "bottom": {
+                "type": "number"
+              },
+              "top": {
+                "type": "number"
+              },
+              "length": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "weight": {
+                "type": "number"
+              },
+              "minDistance": {
+                "type": "number"
+              },
+              "vehicle": {
+                "type": "string",
+                "nullable": true,
+                "enum": "vehicleIds"
+              },
+              "color": {
+                "type": "color"
+              },
+              "stripe": {
+                "type": "color"
+              }
+            }
+          },
+          "newEntries": true
+        }
+      },
+      "enemies": {
+        "kind": "table",
+        "file": "src/config/enemies.ts",
+        "note": "System agents: size, hp, shield, shots, chance.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "sprite": {
+                "type": "string",
+                "enum": "spriteKeys"
+              },
+              "avoid": {
+                "type": "string",
+                "enum": "avoid"
+              },
+              "bottom": {
+                "type": "number"
+              },
+              "top": {
+                "type": "number"
+              },
+              "length": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number"
+              },
+              "hp": {
+                "type": "number"
+              },
+              "frontShield": {
+                "type": "boolean"
+              },
+              "contactPenalty": {
+                "type": "number"
+              },
+              "approachSpeed": {
+                "type": "number"
+              },
+              "fireInterval": {
+                "type": "number"
+              },
+              "fireMin": {
+                "type": "number"
+              },
+              "fireRange": {
+                "type": "number"
+              },
+              "weight": {
+                "type": "number"
+              },
+              "minDistance": {
+                "type": "number"
+              },
+              "color": {
+                "type": "color"
+              },
+              "accent": {
+                "type": "color"
+              }
+            }
+          },
+          "newEntries": true
+        }
+      },
+      "bullet": {
+        "kind": "settings",
+        "file": "src/config/enemies.ts",
+        "note": "Enemy shot.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "sprite": {
+              "type": "string",
+              "enum": "spriteKeys"
+            },
+            "speed": {
+              "type": "number"
+            },
+            "bottom": {
+              "type": "number"
+            },
+            "top": {
+              "type": "number"
+            },
+            "length": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "penalty": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "chains": {
+        "kind": "table",
+        "file": "src/config/chains.ts",
+        "note": "Shincao chains: attack, stats, growth per level, prices, pictures.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "rarity": {
+                "type": "string",
+                "enum": "rarities"
+              },
+              "price": {
+                "type": "number"
+              },
+              "attack": {
+                "type": "string",
+                "enum": "attackKinds"
+              },
+              "base": {
+                "type": "object",
+                "fields": {
+                  "power": {
+                    "type": "number"
+                  },
+                  "range": {
+                    "type": "number"
+                  },
+                  "cooldown": {
+                    "type": "number"
+                  },
+                  "duration": {
+                    "type": "number"
+                  }
+                }
+              },
+              "growth": {
+                "type": "object",
+                "fields": {
+                  "power": {
+                    "type": "number"
+                  },
+                  "range": {
+                    "type": "number"
+                  },
+                  "cooldown": {
+                    "type": "number"
+                  },
+                  "duration": {
+                    "type": "number"
+                  }
+                }
+              },
+              "maxLevel": {
+                "type": "number"
+              },
+              "upgradeCosts": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "projectileSpeed": {
+                "type": "number"
+              },
+              "destroysObstacles": {
+                "type": "boolean"
+              },
+              "breaksShield": {
+                "type": "boolean"
+              },
+              "dashEnemyEffect": {
+                "type": "string",
+                "enum": "dashEnemyEffects"
+              },
+              "icon": {
+                "type": "string",
+                "enum": "spriteKeys"
+              },
+              "projectileSprite": {
+                "type": "string",
+                "nullable": true,
+                "enum": "spriteKeys"
+              },
+              "wearSprite": {
+                "type": "string",
+                "enum": "spriteKeys"
+              }
+            }
+          },
+          "newEntries": true
+        }
+      },
+      "chainSettings": {
+        "kind": "settings",
+        "file": "src/config/chains.ts",
+        "note": "Starter chain and shared chain rules.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "starter": {
+              "type": "string",
+              "enum": "chainIds"
+            },
+            "minCooldown": {
+              "type": "number"
+            },
+            "projectileHeight": {
+              "type": "number"
+            },
+            "shotPoolSize": {
+              "type": "number"
+            },
+            "dashGrace": {
+              "type": "number"
+            },
+            "unlockAllForTesting": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "items": {
+        "kind": "nested",
+        "file": "src/config/character.ts",
+        "note": "Outfit pieces per slot: picture and price (0 = free).",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "body": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "mouth": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "eyes": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "brows": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "hair": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "shoes": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "pants": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "shirt": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            },
+            "accessory": {
+              "type": "table",
+              "entry": {
+                "type": "object",
+                "fields": {
+                  "sprite": {
+                    "type": "string",
+                    "enum": "spriteKeys"
+                  },
+                  "price": {
+                    "type": "number"
+                  }
+                }
+              },
+              "newEntries": true
+            }
+          }
+        }
+      },
+      "tints": {
+        "kind": "fixed",
+        "file": "src/config/character.ts",
+        "note": "Skin and hair colours offered.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "array",
+            "items": {
+              "type": "color"
+            }
+          },
+          "newEntries": false
+        }
+      },
+      "characterSettings": {
+        "kind": "settings",
+        "file": "src/config/character.ts",
+        "note": "Character creation switches.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "openCreatorOnFirstLaunch": {
+              "type": "boolean"
+            },
+            "unlockAllForTesting": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "speed": {
+        "kind": "settings",
+        "file": "src/config/speed.ts",
+        "note": "Running speed curve.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "start": {
+              "type": "number"
+            },
+            "curve": {
+              "type": "string"
+            },
+            "doublingDistance": {
+              "type": "number"
+            },
+            "gainPerUnit": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "movement": {
+        "kind": "settings",
+        "file": "src/config/movement.ts",
+        "note": "Lane change, jump, slide.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "laneChangeTime": {
+              "type": "number"
+            },
+            "jumpHeight": {
+              "type": "number"
+            },
+            "jumpAirTime": {
+              "type": "number"
+            },
+            "jumpBufferTime": {
+              "type": "number"
+            },
+            "slideTime": {
+              "type": "number"
+            },
+            "fastFallSpeed": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "lanes": {
+        "kind": "settings",
+        "file": "src/config/lanes.ts",
+        "note": "Number of lanes and starting lane.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "count": {
+              "type": "number"
+            },
+            "band": {
+              "type": "number"
+            },
+            "start": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "player": {
+        "kind": "settings",
+        "file": "src/config/player.ts",
+        "note": "Player size.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "slideHeight": {
+              "type": "number"
+            },
+            "stepsPerUnit": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "playerHitbox": {
+        "kind": "settings",
+        "file": "src/config/player.ts",
+        "note": "Player collision box.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "halfWidth": {
+              "type": "number"
+            },
+            "halfDepth": {
+              "type": "number"
+            },
+            "sideForgiveness": {
+              "type": "number"
+            },
+            "verticalForgiveness": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "pursuit": {
+        "kind": "settings",
+        "file": "src/config/pursuit.ts",
+        "note": "System gauge: thresholds, penalties, decay.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "start": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "warning": {
+              "type": "number"
+            },
+            "danger": {
+              "type": "number"
+            },
+            "decayPerSecond": {
+              "type": "number"
+            },
+            "decayDelay": {
+              "type": "number"
+            },
+            "penaltyScale": {
+              "type": "number"
+            },
+            "hitInvulnerable": {
+              "type": "number"
+            },
+            "stumbleSpeedFactor": {
+              "type": "number"
+            },
+            "pushBackEnemyHit": {
+              "type": "number"
+            },
+            "pushBackBonus": {
+              "type": "number"
+            },
+            "pursuerFarZ": {
+              "type": "number"
+            },
+            "pursuerNearZ": {
+              "type": "number"
+            },
+            "pursuerOffsets": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "sideCollisions": {
+        "kind": "settings",
+        "file": "src/config/side-collisions.ts",
+        "note": "Edge and side hits.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "edgePenalty": {
+              "type": "number"
+            },
+            "edgeCostsOnEmptyRoad": {
+              "type": "boolean"
+            },
+            "sidePenalty": {
+              "type": "number"
+            },
+            "bounceBack": {
+              "type": "boolean"
+            },
+            "bumpTime": {
+              "type": "number"
+            },
+            "bumpShake": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "pacing": {
+        "kind": "settings",
+        "file": "src/config/pacing.ts",
+        "note": "Walls (move at least every N s) and rests.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "intenseTime": {
+              "type": "number"
+            },
+            "restTime": {
+              "type": "number"
+            },
+            "forceMoveMin": {
+              "type": "number"
+            },
+            "forceMoveMax": {
+              "type": "number"
+            },
+            "wallKinds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "intenseFillBonus": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "track": {
+        "kind": "settings",
+        "file": "src/config/track.ts",
+        "note": "Course generation.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "safeStart": {
+              "type": "number"
+            },
+            "rampDistance": {
+              "type": "number"
+            },
+            "rowGapStart": {
+              "type": "number"
+            },
+            "rowGapEnd": {
+              "type": "number"
+            },
+            "fillStart": {
+              "type": "number"
+            },
+            "fillEnd": {
+              "type": "number"
+            },
+            "enemyStart": {
+              "type": "number"
+            },
+            "enemyEnd": {
+              "type": "number"
+            },
+            "freeLaneShift": {
+              "type": "number"
+            },
+            "poolSize": {
+              "type": "number"
+            },
+            "enemyPoolSize": {
+              "type": "number"
+            },
+            "bulletPoolSize": {
+              "type": "number"
+            },
+            "recycleBehind": {
+              "type": "number"
+            },
+            "aheadMargin": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "cameraViews": {
+        "kind": "fixed",
+        "file": "src/config/camera.ts",
+        "note": "Main (run) and wide (driving) views.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "horizon": {
+                "type": "number"
+              },
+              "playerLine": {
+                "type": "number"
+              },
+              "playerScreenShare": {
+                "type": "number"
+              },
+              "focal": {
+                "type": "number"
+              },
+              "followX": {
+                "type": "number"
+              },
+              "farDepth": {
+                "type": "number"
+              },
+              "nearDepth": {
+                "type": "number"
+              }
+            }
+          },
+          "newEntries": false
+        }
+      },
+      "camera": {
+        "kind": "settings",
+        "file": "src/config/camera.ts",
+        "note": "Virtual size, view per situation, transition.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "viewWidth": {
+              "type": "number"
+            },
+            "minViewHeight": {
+              "type": "number"
+            },
+            "maxViewHeight": {
+              "type": "number"
+            },
+            "runView": {
+              "type": "string",
+              "enum": "cameraViews"
+            },
+            "driveView": {
+              "type": "string",
+              "enum": "cameraViews"
+            },
+            "transitionTime": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "scenery": {
+        "kind": "settings",
+        "file": "src/config/scenery.ts",
+        "note": "Buildings along the road.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "segmentLength": {
+              "type": "number"
+            },
+            "buildingGap": {
+              "type": "number"
+            },
+            "buildingWidth": {
+              "type": "number"
+            },
+            "buildingMinHeight": {
+              "type": "number"
+            },
+            "buildingMaxHeight": {
+              "type": "number"
+            },
+            "variants": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "theme": {
+        "kind": "settings",
+        "file": "src/config/theme.ts",
+        "note": "Title and colours.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "title": {
+              "type": "string"
+            },
+            "colors": {
+              "type": "object",
+              "fields": {
+                "sky": {
+                  "type": "color"
+                },
+                "skyGlow": {
+                  "type": "color"
+                },
+                "systemEye": {
+                  "type": "color"
+                },
+                "ground": {
+                  "type": "color"
+                },
+                "road": {
+                  "type": "color"
+                },
+                "roadStripe": {
+                  "type": "color"
+                },
+                "laneLine": {
+                  "type": "color"
+                },
+                "buildingA": {
+                  "type": "color"
+                },
+                "buildingB": {
+                  "type": "color"
+                },
+                "window": {
+                  "type": "color"
+                },
+                "neon": {
+                  "type": "color"
+                },
+                "playerBody": {
+                  "type": "color"
+                },
+                "playerPants": {
+                  "type": "color"
+                },
+                "playerSkin": {
+                  "type": "color"
+                },
+                "playerHair": {
+                  "type": "color"
+                },
+                "playerShoes": {
+                  "type": "color"
+                },
+                "chain": {
+                  "type": "color"
+                },
+                "shadow": {
+                  "type": "color"
+                },
+                "post": {
+                  "type": "color"
+                }
+              }
+            },
+            "fontStack": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "economy": {
+        "kind": "settings",
+        "file": "src/config/economy.ts",
+        "note": "Start coins, score, rewards.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "startCoins": {
+              "type": "number"
+            },
+            "score": {
+              "type": "object",
+              "fields": {
+                "perMeter": {
+                  "type": "number"
+                },
+                "perCoin": {
+                  "type": "number"
+                },
+                "perDefeat": {
+                  "type": "number"
+                }
+              }
+            },
+            "distanceBonus": {
+              "type": "object",
+              "fields": {
+                "meters": {
+                  "type": "number"
+                },
+                "coins": {
+                  "type": "number"
+                }
+              }
+            },
+            "recordBonus": {
+              "type": "number"
+            },
+            "itemRewardDistance": {
+              "type": "number"
+            },
+            "itemReward": {
+              "type": "string",
+              "enum": "specialItemIds"
+            }
+          }
+        }
+      },
+      "specialItems": {
+        "kind": "fixed",
+        "file": "src/config/economy.ts",
+        "note": "Special items (revive): price, icon.",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "object",
+            "fields": {
+              "price": {
+                "type": "number"
+              },
+              "icon": {
+                "type": "string",
+                "enum": "spriteKeys"
+              }
+            }
+          },
+          "newEntries": false
+        }
+      },
+      "shop": {
+        "kind": "settings",
+        "file": "src/config/economy.ts",
+        "note": "Shop behaviour.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "playAfterChainPurchase": {
+              "type": "boolean"
+            },
+            "wearAfterOutfitPurchase": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "endSequence": {
+        "kind": "settings",
+        "file": "src/config/run-flow.ts",
+        "note": "Order of the end screens.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": "endScreens"
+          }
+        }
+      },
+      "revive": {
+        "kind": "settings",
+        "file": "src/config/run-flow.ts",
+        "note": "Revive rules.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "maxPerRun": {
+              "type": "number"
+            },
+            "withItem": {
+              "type": "boolean"
+            },
+            "withAllCoins": {
+              "type": "boolean"
+            },
+            "minCoins": {
+              "type": "number"
+            },
+            "invulnerable": {
+              "type": "number"
+            },
+            "gaugeAfter": {
+              "type": "number"
+            },
+            "clearAhead": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "tutorial": {
+        "kind": "settings",
+        "file": "src/config/tutorial.ts",
+        "note": "Guided first run.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "fields": {
+                  "id": {
+                    "type": "string",
+                    "enum": "tutorialSteps"
+                  },
+                  "place": {
+                    "type": "string",
+                    "enum": "tutorialPlacements"
+                  }
+                }
+              }
+            },
+            "kinds": {
+              "type": "object",
+              "fields": {
+                "block": {
+                  "type": "string",
+                  "enum": "obstacleKinds"
+                },
+                "jump": {
+                  "type": "string",
+                  "enum": "obstacleKinds"
+                },
+                "slide": {
+                  "type": "string",
+                  "enum": "obstacleKinds"
+                },
+                "enemy": {
+                  "type": "string",
+                  "enum": "enemyKinds"
+                }
+              }
+            },
+            "firstAt": {
+              "type": "number"
+            },
+            "gap": {
+              "type": "number"
+            },
+            "spawnAhead": {
+              "type": "number"
+            },
+            "passMargin": {
+              "type": "number"
+            },
+            "maxGauge": {
+              "type": "number"
+            },
+            "doneMessageDistance": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "intro": {
+        "kind": "settings",
+        "file": "src/config/intro.ts",
+        "note": "Story screens (text keys).",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "slides": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "run": {
+        "kind": "settings",
+        "file": "src/config/run.ts",
+        "note": "Run options.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "restartDelay": {
+              "type": "number"
+            },
+            "randomCourse": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "multiplayer": {
+        "kind": "settings",
+        "file": "src/config/multiplayer.ts",
+        "note": "Multiplayer race: players, contacts, System players, rewards, bots, colours.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "minPlayers": {
+              "type": "number"
+            },
+            "maxPlayers": {
+              "type": "number"
+            },
+            "defaultPlayers": {
+              "type": "number"
+            },
+            "lanesPerPlayer": {
+              "type": "number"
+            },
+            "rules": {
+              "type": "object",
+              "fields": {
+                "paceByTime": {
+                  "type": "boolean"
+                },
+                "keepVehicle": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "cameraFollow": {
+              "type": "number"
+            },
+            "countdown": {
+              "type": "number"
+            },
+            "contacts": {
+              "type": "object",
+              "fields": {
+                "width": {
+                  "type": "number"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "sidePenalty": {
+                  "type": "number"
+                },
+                "rearPenalty": {
+                  "type": "number"
+                }
+              }
+            },
+            "system": {
+              "type": "object",
+              "fields": {
+                "startBehind": {
+                  "type": "number"
+                },
+                "speedBonus": {
+                  "type": "number"
+                },
+                "aheadSlow": {
+                  "type": "number"
+                },
+                "hitPenalty": {
+                  "type": "number"
+                },
+                "knockBack": {
+                  "type": "number"
+                },
+                "hitCooldown": {
+                  "type": "number"
+                }
+              }
+            },
+            "leaderCaughtBonus": {
+              "type": "number"
+            },
+            "placeRewards": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "colors": {
+              "type": "array",
+              "items": {
+                "type": "color"
+              }
+            },
+            "bots": {
+              "type": "object",
+              "fields": {
+                "steerRange": {
+                  "type": "number"
+                },
+                "attacks": {
+                  "type": "boolean"
+                },
+                "steal": {
+                  "type": "boolean"
+                },
+                "dodgeSystem": {
+                  "type": "number"
+                },
+                "freezePerSecond": {
+                  "type": "number"
+                },
+                "freezeTime": {
+                  "type": "number"
+                }
+              }
+            },
+            "botNames": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "keyboard": {
+        "kind": "fixed",
+        "file": "src/config/controls.ts",
+        "note": "Keys per action (AZERTY by default).",
+        "schema": {
+          "type": "table",
+          "entry": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "newEntries": false
+        }
+      },
+      "touch": {
+        "kind": "settings",
+        "file": "src/config/controls.ts",
+        "note": "Swipe settings.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "swipeDistance": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "gamepad": {
+        "kind": "settings",
+        "file": "src/config/controls.ts",
+        "note": "Gamepad buttons.",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "buttons": {
+              "type": "object",
+              "fields": {
+                "left": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "right": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "jump": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "slide": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "attack": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "pause": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "stickX": {
+              "type": "number"
+            },
+            "stickY": {
+              "type": "number"
+            },
+            "stickThreshold": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "texts": {
+        "kind": "nested",
+        "file": "src/i18n/locales/*.ts",
+        "note": "Every text in the 5 languages. New keys allowed (names of new chains: chain_<id>, items: item_<slot>_<id>).",
+        "schema": {
+          "type": "object",
+          "fields": {
+            "fr": {
+              "type": "table",
+              "entry": {
+                "type": "string"
+              },
+              "newEntries": true
+            },
+            "en": {
+              "type": "table",
+              "entry": {
+                "type": "string"
+              },
+              "newEntries": true
+            },
+            "es": {
+              "type": "table",
+              "entry": {
+                "type": "string"
+              },
+              "newEntries": true
+            },
+            "ko": {
+              "type": "table",
+              "entry": {
+                "type": "string"
+              },
+              "newEntries": true
+            },
+            "ja": {
+              "type": "table",
+              "entry": {
+                "type": "string"
+              },
+              "newEntries": true
+            }
+          }
+        }
+      }
+    },
+    "layerOrder": {
+      "note": "Drawing order of the character layers, lowest first: every slot once.",
+      "enum": "layerSlots"
+    },
+    "enums": {
+      "locales": [
+        "fr",
+        "en",
+        "es",
+        "ko",
+        "ja"
+      ],
+      "spriteCategories": [
+        "layer",
+        "obstacle",
+        "enemy",
+        "projectile",
+        "fx",
+        "vehicle",
+        "pickup",
+        "rival",
+        "scenery",
+        "background",
+        "ui"
+      ],
+      "spriteKeys": [
+        "obstacle.barrier",
+        "obstacle.cone",
+        "obstacle.sign",
+        "obstacle.van",
+        "obstacle.roadblock",
+        "obstacle.parked_car",
+        "enemy.agent",
+        "enemy.pursuer",
+        "enemy.gunner",
+        "enemy.drone",
+        "enemy.shield",
+        "projectile.bullet",
+        "projectile.spark",
+        "projectile.breaker",
+        "fx.dash",
+        "vehicle.car",
+        "vehicle.system_car",
+        "rival.runner",
+        "pickup.coin",
+        "pickup.magnet",
+        "pickup.shield",
+        "pickup.doubler",
+        "fx.shield",
+        "scenery.facade_a",
+        "scenery.facade_b",
+        "background.sky",
+        "icon.chain_spark",
+        "icon.chain_breaker",
+        "icon.chain_phantom",
+        "icon.revive",
+        "ui.pursuit_icon",
+        "layer.body.base",
+        "layer.mouth.smile",
+        "layer.mouth.neutral",
+        "layer.eyes.round",
+        "layer.eyes.sharp",
+        "layer.brows.straight",
+        "layer.brows.arched",
+        "layer.hair.short",
+        "layer.hair.afro",
+        "layer.hair.braids",
+        "layer.shoes.sneakers",
+        "layer.shoes.boots",
+        "layer.pants.jeans",
+        "layer.pants.cargo",
+        "layer.pants.shorts",
+        "layer.shirt.tee",
+        "layer.shirt.hoodie",
+        "layer.shirt.tank",
+        "layer.chain.spark",
+        "layer.chain.breaker",
+        "layer.chain.phantom",
+        "layer.accessory.cap",
+        "layer.accessory.headphones",
+        "layer.accessory.glasses"
+      ],
+      "avoid": [
+        "jump",
+        "slide",
+        "block"
+      ],
+      "vehicleIds": [
+        "car",
+        "system"
+      ],
+      "rarities": [
+        "common",
+        "rare",
+        "epic",
+        "legendary"
+      ],
+      "attackKinds": [
+        "projectile",
+        "dash"
+      ],
+      "dashEnemyEffects": [
+        "defeat",
+        "pass"
+      ],
+      "bonusIds": [
+        "magnet",
+        "shield",
+        "doubler"
+      ],
+      "chainIds": [
+        "spark",
+        "breaker",
+        "phantom"
+      ],
+      "endScreens": [
+        "continue",
+        "rewards",
+        "shopPrompt"
+      ],
+      "tutorialSteps": [
+        "left",
+        "right",
+        "jump",
+        "slide",
+        "attack"
+      ],
+      "tutorialPlacements": [
+        "goLeft",
+        "goRight",
+        "jump",
+        "slide",
+        "attack"
+      ],
+      "obstacleKinds": [
+        "barrier",
+        "cone",
+        "sign",
+        "van",
+        "roadblock",
+        "parked"
+      ],
+      "enemyKinds": [
+        "agent",
+        "gunner",
+        "drone",
+        "shield"
+      ],
+      "specialItemIds": [
+        "revive"
+      ],
+      "cameraViews": [
+        "main",
+        "wide"
+      ],
+      "layerSlots": [
+        "body",
+        "mouth",
+        "eyes",
+        "brows",
+        "hair",
+        "shoes",
+        "pants",
+        "shirt",
+        "chain",
+        "accessory"
+      ]
+    },
+    "rules": [
+      "Only the sections and fields you change are needed; everything else keeps the game value.",
+      "Colours are \"#rrggbb\". Lists replace the whole list. Bad values are skipped with a warning (CONTENT_REPORT in the console).",
+      "New entry in a table (newEntries: true): give an id and the fields to change; the rest is copied from \"like\" (an existing id) or from the first entry.",
+      "A new chain, obstacle, enemy or outfit needs its pictures: add them in \"sprites\" ({ \"like\": \"<existing key>\" }) and draw them in the graphics pack.",
+      "Names of new things go in \"texts\" (chain_<id>, item_<slot>_<id>, ...), in every language you can."
+    ]
+  },
+  "exports": {
+    "graphics": {
+      "manifest": "public/assets/pack/pack.json",
+      "images": "public/assets/pack/<file>.png"
+    },
+    "content": {
+      "file": "public/content/content.json",
+      "start": "genesis/default-content.json",
+      "example": "genesis/example-content.json"
+    },
+    "tryWithoutInstalling": "index.html?pack=<url of pack.json>&content=<url of content.json>"
   },
   "palette": {
     "sky": "#0d0a1f",
@@ -446,6 +2266,60 @@
         1.6
       ],
       "notes": "Stolen car driven by the player, seen from behind; frames 0-1 = exhaust/wheel flicker."
+    },
+    {
+      "key": "vehicle.system_car",
+      "file": "vehicle_system_car.png",
+      "category": "vehicle",
+      "frameWidth": 160,
+      "frameHeight": 144,
+      "frames": 2,
+      "animations": {
+        "drive": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 12
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.8,
+        1.6
+      ],
+      "notes": "Black and red car of a System player (multiplayer: a player caught by the System), seen from behind."
+    },
+    {
+      "key": "rival.runner",
+      "file": "rival_runner.png",
+      "category": "rival",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 4,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Another runner of a multiplayer race, seen from behind (neutral colours: a coloured ring under him tells who he is)."
     },
     {
       "key": "pickup.coin",
@@ -2657,6 +4531,10 @@
         "parked": [
           "obstacle.parked_car"
         ]
+      },
+      "system": {
+        "drive": "vehicle.system_car",
+        "parked": []
       }
     },
     "pickups": {

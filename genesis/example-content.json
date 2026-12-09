@@ -1,0 +1,29 @@
+{
+  "format": "shincao-content",
+  "version": 1,
+  "game": "shin-cao-runners",
+  "theme": { "title": "SHIN CAO RUNNERS X" },
+  "economy": { "startCoins": 100 },
+  "sprites": {
+    "icon.chain_neon": { "like": "icon.chain_spark", "notes": "Neon chain icon (example)." },
+    "layer.chain.neon": { "like": "layer.chain.spark", "notes": "Neon chain worn around the neck (example)." },
+    "obstacle.trash": { "like": "obstacle.cone", "notes": "Trash can, jumped over (example)." }
+  },
+  "chains": {
+    "spark": { "base": { "range": 30 } },
+    "neon": { "like": "breaker", "rarity": "epic", "price": 2200, "icon": "icon.chain_neon", "wearSprite": "layer.chain.neon", "projectileSprite": "projectile.spark" }
+  },
+  "obstacles": {
+    "trash": { "like": "cone", "sprite": "obstacle.trash", "weight": 3, "color": "#4caf50" }
+  },
+  "items": {
+    "accessory": { "bandana": { "sprite": "layer.accessory.cap", "price": 150 } }
+  },
+  "texts": {
+    "fr": { "chain_neon": "Néon", "item_accessory_bandana": "Bandana" },
+    "en": { "chain_neon": "Neon", "item_accessory_bandana": "Bandana" },
+    "es": { "chain_neon": "Neón", "item_accessory_bandana": "Bandana" },
+    "ko": { "chain_neon": "네온", "item_accessory_bandana": "반다나" },
+    "ja": { "chain_neon": "ネオン", "item_accessory_bandana": "バンダナ" }
+  }
+}

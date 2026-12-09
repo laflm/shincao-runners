@@ -84,6 +84,16 @@
       "frameWidth": 160,
       "frameHeight": 144
     },
+    "vehicle.system_car": {
+      "file": "vehicle_system_car.png",
+      "frameWidth": 160,
+      "frameHeight": 144
+    },
+    "rival.runner": {
+      "file": "rival_runner.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
     "pickup.coin": {
       "file": "pickup_coin.png",
       "frameWidth": 48,

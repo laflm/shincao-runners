@@ -7,9 +7,13 @@ import { BONUSES, PICKUPS } from '../config/pickups';
 import { SPECIAL_ITEMS } from '../config/economy';
 import { THEME } from '../config/theme';
 import { VEHICLES } from '../config/vehicles';
+import { contentSchema } from '../content/export';
 
-/** Adapter format version: GENESIS Engine checks it. Bump when the format changes (2: character layers). */
-export const ADAPTER_VERSION = 2;
+/**
+ * Adapter format version: GENESIS Engine checks it. Bump when the format changes
+ * (2: character layers; 3: content pack, every game value editable).
+ */
+export const ADAPTER_VERSION = 3;
 export const GAME_ID = 'shin-cao-runners';
 
 /** Stable file name of a sprite in a pack: lower case, dots become underscores. */
@@ -30,6 +34,14 @@ export function buildAdapter() {
       installPath: 'public/assets/pack/',
       imageLayout: 'horizontal strip, frame 0 on the left, PNG with transparency',
       resolution: 'any; frames are scaled to worldSize, keep the frame aspect ratio',
+    },
+    /** Game data editable with GENESIS Engine (content/content.json): sections, fields, types, allowed values. */
+    content: contentSchema(),
+    /** Files GENESIS Engine writes, and where they go in the game repository. */
+    exports: {
+      graphics: { manifest: 'public/assets/pack/pack.json', images: 'public/assets/pack/<file>.png' },
+      content: { file: 'public/content/content.json', start: 'genesis/default-content.json', example: 'genesis/example-content.json' },
+      tryWithoutInstalling: 'index.html?pack=<url of pack.json>&content=<url of content.json>',
     },
     palette: Object.fromEntries(Object.entries(THEME.colors).map(([k, v]) => [k, hex(v)])),
     sprites: SPRITE_KEYS.map((key) => {

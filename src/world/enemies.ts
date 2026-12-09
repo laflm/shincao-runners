@@ -24,11 +24,11 @@ export interface Bullet {
 
 const FIRST = Object.keys(ENEMIES)[0] as EnemyKind;
 
-export const createEnemyPool = (): Enemy[] =>
-  Array.from({ length: TRACK.enemyPoolSize }, () => ({ active: false, kind: FIRST, lane: 0, z: 0, hp: 0, cooldown: 0, hit: false, defeated: false }));
+export const createEnemyPool = (bands = 1): Enemy[] =>
+  Array.from({ length: TRACK.enemyPoolSize * bands }, () => ({ active: false, kind: FIRST, lane: 0, z: 0, hp: 0, cooldown: 0, hit: false, defeated: false }));
 
-export const createBulletPool = (): Bullet[] =>
-  Array.from({ length: TRACK.bulletPoolSize }, () => ({ active: false, lane: 0, z: 0 }));
+export const createBulletPool = (bands = 1): Bullet[] =>
+  Array.from({ length: TRACK.bulletPoolSize * bands }, () => ({ active: false, lane: 0, z: 0 }));
 
 export function freeCount(pool: ReadonlyArray<{ active: boolean }>): number {
   let n = 0;

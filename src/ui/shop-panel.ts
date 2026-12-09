@@ -135,7 +135,7 @@ export function createShopPanel(root: HTMLElement, store: AssetStore, callbacks:
         }
       }
     } else if (tab === 'vehicles') {
-      for (const id of VEHICLE_IDS) {
+      for (const id of VEHICLE_IDS.filter((v) => vehicleDef(v).shop)) {
         const level = p.data.vehicleLevels[id];
         const cost = vehicleUpgradeCost(id, level);
         const now = vehicleStats(id, level);

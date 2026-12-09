@@ -1,0 +1,4078 @@
+{
+  "format": "shincao-content",
+  "version": 1,
+  "game": "shin-cao-runners",
+  "sprites": {
+    "obstacle.barrier": {
+      "category": "obstacle",
+      "frameWidth": 160,
+      "frameHeight": 80,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.8,
+        0.9
+      ],
+      "notes": "Low barrier, jumped over. Seen from the front."
+    },
+    "obstacle.cone": {
+      "category": "obstacle",
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1,
+        0.8
+      ],
+      "notes": "Traffic cone or bollard, jumped over."
+    },
+    "obstacle.sign": {
+      "category": "obstacle",
+      "frameWidth": 160,
+      "frameHeight": 208,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.9,
+        2.5
+      ],
+      "notes": "Hanging sign on two posts; empty space under it (slide under). Panel from 42% to 100% of the height from the bottom."
+    },
+    "obstacle.van": {
+      "category": "obstacle",
+      "frameWidth": 160,
+      "frameHeight": 192,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.8,
+        2.3
+      ],
+      "notes": "Front of a van driving fast towards the player (headlights on)."
+    },
+    "obstacle.roadblock": {
+      "category": "obstacle",
+      "frameWidth": 160,
+      "frameHeight": 160,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.9,
+        1.95
+      ],
+      "notes": "Tall concrete road block (walls of the intense sequences). Too high to jump, nothing to slide under."
+    },
+    "obstacle.parked_car": {
+      "category": "obstacle",
+      "frameWidth": 160,
+      "frameHeight": 160,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.8,
+        1.9
+      ],
+      "notes": "Parked car seen from BEHIND (rear window, rear lights). Can be stolen by touching its side."
+    },
+    "enemy.agent": {
+      "category": "enemy",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 6
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.05,
+        1.85
+      ],
+      "notes": "System agent running towards the player (seen from the front)."
+    },
+    "enemy.pursuer": {
+      "category": "enemy",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 6
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.05,
+        1.85
+      ],
+      "notes": "System agent chasing the player, seen from behind (drawn between the camera and the player)."
+    },
+    "enemy.gunner": {
+      "category": "enemy",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "shoot": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.05,
+        1.85
+      ],
+      "notes": "Agent aiming at the player; frame 1 = firing."
+    },
+    "enemy.drone": {
+      "category": "enemy",
+      "frameWidth": 128,
+      "frameHeight": 80,
+      "frames": 2,
+      "animations": {
+        "fly": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 12
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        1.4,
+        0.8
+      ],
+      "notes": "Flying drone; the player slides under it. Anchor at its centre."
+    },
+    "enemy.shield": {
+      "category": "enemy",
+      "frameWidth": 112,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 5
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.2,
+        1.85
+      ],
+      "notes": "Agent behind a riot shield."
+    },
+    "projectile.bullet": {
+      "category": "projectile",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 2,
+      "animations": {
+        "fly": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 16
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.4,
+        0.4
+      ],
+      "notes": "Enemy energy shot coming towards the player."
+    },
+    "projectile.spark": {
+      "category": "projectile",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "frames": 2,
+      "animations": {
+        "fly": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 16
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.5,
+        0.5
+      ],
+      "notes": "Shot of the Spark chain, flying away from the player."
+    },
+    "projectile.breaker": {
+      "category": "projectile",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frames": 2,
+      "animations": {
+        "fly": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 12
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.8,
+        0.8
+      ],
+      "notes": "Heavy shot of the Breaker chain (destroys obstacles)."
+    },
+    "fx.dash": {
+      "category": "fx",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "dash": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 14
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.6,
+        2.1
+      ],
+      "notes": "Aura around the player during the invincible dash (transparent centre)."
+    },
+    "vehicle.car": {
+      "category": "vehicle",
+      "frameWidth": 160,
+      "frameHeight": 144,
+      "frames": 2,
+      "animations": {
+        "drive": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 12
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.8,
+        1.6
+      ],
+      "notes": "Stolen car driven by the player, seen from behind; frames 0-1 = exhaust/wheel flicker."
+    },
+    "vehicle.system_car": {
+      "category": "vehicle",
+      "frameWidth": 160,
+      "frameHeight": 144,
+      "frames": 2,
+      "animations": {
+        "drive": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 12
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.8,
+        1.6
+      ],
+      "notes": "Black and red car of a System player (multiplayer: a player caught by the System), seen from behind."
+    },
+    "rival.runner": {
+      "category": "rival",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 4,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Another runner of a multiplayer race, seen from behind (neutral colours: a coloured ring under him tells who he is)."
+    },
+    "pickup.coin": {
+      "category": "pickup",
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "frames": 4,
+      "animations": {
+        "spin": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.55,
+        0.55
+      ],
+      "notes": "Shincao coin turning on itself (4 frames: face, three-quarter, edge, three-quarter). Anchor at its centre."
+    },
+    "pickup.magnet": {
+      "category": "pickup",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 2,
+      "animations": {
+        "glow": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 4
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.8,
+        0.8
+      ],
+      "notes": "Magnet bonus floating above the road (frame 1 = glow). Also shown in the HUD."
+    },
+    "pickup.shield": {
+      "category": "pickup",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 2,
+      "animations": {
+        "glow": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 4
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.8,
+        0.8
+      ],
+      "notes": "Shield bonus (absorbs one hit). Frame 1 = glow. Also shown in the HUD."
+    },
+    "pickup.doubler": {
+      "category": "pickup",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 2,
+      "animations": {
+        "glow": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 4
+        }
+      },
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "worldSize": [
+        0.8,
+        0.8
+      ],
+      "notes": "Double coins bonus (\"x2\"). Frame 1 = glow. Also shown in the HUD."
+    },
+    "fx.shield": {
+      "category": "fx",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 2,
+      "animations": {
+        "pulse": {
+          "frames": [
+            0,
+            1
+          ],
+          "fps": 6
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.5,
+        2.1
+      ],
+      "notes": "Bubble around the player while the shield bonus is on (transparent centre)."
+    },
+    "scenery.facade_a": {
+      "category": "scenery",
+      "frameWidth": 128,
+      "frameHeight": 256,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Building front facing the camera; stretched to the building size."
+    },
+    "scenery.facade_b": {
+      "category": "scenery",
+      "frameWidth": 128,
+      "frameHeight": 256,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Second building front variant."
+    },
+    "background.sky": {
+      "category": "background",
+      "frameWidth": 360,
+      "frameHeight": 220,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Sky above the horizon, stretched to the screen width."
+    },
+    "icon.chain_spark": {
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon of the Spark chain (attack button, chains screen)."
+    },
+    "icon.chain_breaker": {
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon of the Breaker chain."
+    },
+    "icon.chain_phantom": {
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon of the Phantom chain (dash)."
+    },
+    "icon.revive": {
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Special revive item (shop, inventory, \"Continue?\" screen)."
+    },
+    "ui.pursuit_icon": {
+      "category": "ui",
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "frames": 1,
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0,
+        0
+      ],
+      "worldSize": null,
+      "notes": "Icon next to the pursuit gauge."
+    },
+    "layer.body.base": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Body: head, neck, arms, legs. LIGHT GREY, tinted with the skin colour. Frame 11 faces the camera."
+    },
+    "layer.mouth.smile": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Mouth (smile). Only visible on frame 11 (front); other frames empty."
+    },
+    "layer.mouth.neutral": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Mouth (neutral). Frame 11 only."
+    },
+    "layer.eyes.round": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Eyes (round). Frame 11 only."
+    },
+    "layer.eyes.sharp": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Eyes (sharp). Frame 11 only."
+    },
+    "layer.brows.straight": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Eyebrows (straight). Frame 11 only. LIGHT GREY, tinted with the hair colour."
+    },
+    "layer.brows.arched": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Eyebrows (arched). Frame 11 only. LIGHT GREY, tinted with the hair colour."
+    },
+    "layer.hair.short": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Short hair. LIGHT GREY, tinted with the hair colour."
+    },
+    "layer.hair.afro": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Afro. LIGHT GREY, tinted with the hair colour."
+    },
+    "layer.hair.braids": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Braids. LIGHT GREY, tinted with the hair colour."
+    },
+    "layer.shoes.sneakers": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Sneakers (own colours)."
+    },
+    "layer.shoes.boots": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Boots (own colours)."
+    },
+    "layer.pants.jeans": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Jeans (own colours)."
+    },
+    "layer.pants.cargo": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Cargo pants (own colours)."
+    },
+    "layer.pants.shorts": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Shorts: legs visible below (own colours)."
+    },
+    "layer.shirt.tee": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "White t-shirt with short sleeves (own colours, not tinted)."
+    },
+    "layer.shirt.hoodie": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Navy hoodie with long sleeves and hood (own colours)."
+    },
+    "layer.shirt.tank": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Red tank top (own colours)."
+    },
+    "layer.chain.spark": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Spark chain worn around the neck (shown when the Spark chain is equipped)."
+    },
+    "layer.chain.breaker": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Breaker chain worn around the neck."
+    },
+    "layer.chain.phantom": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Phantom chain worn around the neck."
+    },
+    "layer.accessory.cap": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Cap (own colours), above everything."
+    },
+    "layer.accessory.headphones": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Headphones (own colours)."
+    },
+    "layer.accessory.glasses": {
+      "category": "layer",
+      "frameWidth": 96,
+      "frameHeight": 160,
+      "frames": 12,
+      "animations": {
+        "run": {
+          "frames": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "fps": 10
+        },
+        "jump": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        },
+        "slide": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        },
+        "hit": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        },
+        "attack": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        },
+        "dash": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        },
+        "laneLeft": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        },
+        "laneRight": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        },
+        "front": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "anchor": [
+        0.5,
+        1
+      ],
+      "worldSize": [
+        1.1,
+        1.85
+      ],
+      "notes": "Glasses (own colours): lenses on frame 11, temples from behind."
+    }
+  },
+  "vehicles": {
+    "car": {
+      "driveSprite": "vehicle.car",
+      "fuel": 6,
+      "fuelPerLevel": 1,
+      "speedBoost": 8,
+      "boostPerLevel": 1.5,
+      "maxLevel": 5,
+      "upgradeCosts": [
+        400,
+        800,
+        1600,
+        3200
+      ],
+      "pushBackOnSteal": 15,
+      "exitProtection": 1,
+      "wreckPenalty": 0,
+      "lowFuel": 0.25,
+      "shop": true
+    },
+    "system": {
+      "driveSprite": "vehicle.system_car",
+      "fuel": 0,
+      "fuelPerLevel": 0,
+      "speedBoost": 0,
+      "boostPerLevel": 0,
+      "maxLevel": 1,
+      "upgradeCosts": [],
+      "pushBackOnSteal": 0,
+      "exitProtection": 0,
+      "wreckPenalty": 0,
+      "lowFuel": 0,
+      "shop": false
+    }
+  },
+  "bonuses": {
+    "magnet": {
+      "duration": 8,
+      "icon": "pickup.magnet"
+    },
+    "shield": {
+      "duration": 12,
+      "icon": "pickup.shield"
+    },
+    "doubler": {
+      "duration": 10,
+      "icon": "pickup.doubler"
+    }
+  },
+  "pickups": {
+    "coin": {
+      "sprite": "pickup.coin",
+      "value": 1,
+      "bonus": null,
+      "height": 0.7,
+      "weight": 0,
+      "minDistance": 0
+    },
+    "magnet": {
+      "sprite": "pickup.magnet",
+      "value": 0,
+      "bonus": "magnet",
+      "height": 0.9,
+      "weight": 3,
+      "minDistance": 150
+    },
+    "shield": {
+      "sprite": "pickup.shield",
+      "value": 0,
+      "bonus": "shield",
+      "height": 0.9,
+      "weight": 2,
+      "minDistance": 250
+    },
+    "doubler": {
+      "sprite": "pickup.doubler",
+      "value": 0,
+      "bonus": "doubler",
+      "height": 0.9,
+      "weight": 2,
+      "minDistance": 400
+    }
+  },
+  "pickupSettings": {
+    "poolSize": 64,
+    "coinTrailChance": 0.75,
+    "coinSpacing": 1.6,
+    "maxCoinsPerTrail": 8,
+    "coinMargin": 1.2,
+    "bonusChance": 0.05,
+    "collectDepth": 0.6,
+    "collectLanes": 0.6,
+    "magnetReach": 3,
+    "shieldGrace": 0.4,
+    "bonusPushesBack": true
+  },
+  "obstacles": {
+    "barrier": {
+      "sprite": "obstacle.barrier",
+      "approachSpeed": 0,
+      "penalty": 25,
+      "avoid": "jump",
+      "bottom": 0,
+      "top": 0.9,
+      "length": 0.4,
+      "width": 0.9,
+      "weight": 3,
+      "minDistance": 0,
+      "vehicle": null,
+      "color": "#ff2d55",
+      "stripe": "#f2f2f7"
+    },
+    "cone": {
+      "sprite": "obstacle.cone",
+      "approachSpeed": 0,
+      "penalty": 20,
+      "avoid": "jump",
+      "bottom": 0,
+      "top": 0.7,
+      "length": 0.5,
+      "width": 0.5,
+      "weight": 2,
+      "minDistance": 0,
+      "vehicle": null,
+      "color": "#ff8a1f",
+      "stripe": "#f2f2f7"
+    },
+    "sign": {
+      "sprite": "obstacle.sign",
+      "approachSpeed": 0,
+      "penalty": 25,
+      "avoid": "slide",
+      "bottom": 1.05,
+      "top": 2.5,
+      "length": 0.25,
+      "width": 0.95,
+      "weight": 3,
+      "minDistance": 60,
+      "vehicle": null,
+      "color": "#37f2c8",
+      "stripe": "#0d0a1f"
+    },
+    "van": {
+      "sprite": "obstacle.van",
+      "approachSpeed": 9,
+      "penalty": 35,
+      "avoid": "block",
+      "bottom": 0,
+      "top": 2.3,
+      "length": 1.4,
+      "width": 0.9,
+      "weight": 2,
+      "minDistance": 150,
+      "vehicle": null,
+      "color": "#3a3f66",
+      "stripe": "#ffd34d"
+    },
+    "roadblock": {
+      "sprite": "obstacle.roadblock",
+      "approachSpeed": 0,
+      "penalty": 30,
+      "avoid": "block",
+      "bottom": 0,
+      "top": 1.95,
+      "length": 0.6,
+      "width": 0.95,
+      "weight": 0,
+      "minDistance": 0,
+      "vehicle": null,
+      "color": "#9a9cc4",
+      "stripe": "#ffd34d"
+    },
+    "parked": {
+      "sprite": "obstacle.parked_car",
+      "approachSpeed": 0,
+      "penalty": 30,
+      "avoid": "block",
+      "bottom": 0,
+      "top": 1.9,
+      "length": 2.6,
+      "width": 0.85,
+      "weight": 1.5,
+      "minDistance": 120,
+      "vehicle": "car",
+      "color": "#6b5bff",
+      "stripe": "#ffd34d"
+    }
+  },
+  "enemies": {
+    "agent": {
+      "sprite": "enemy.agent",
+      "avoid": "block",
+      "bottom": 0,
+      "top": 1.85,
+      "length": 0.5,
+      "width": 0.5,
+      "hp": 1,
+      "frontShield": false,
+      "contactPenalty": 30,
+      "approachSpeed": 2.5,
+      "fireInterval": 0,
+      "fireMin": 0,
+      "fireRange": 0,
+      "weight": 3,
+      "minDistance": 100,
+      "color": "#101018",
+      "accent": "#ff2d55"
+    },
+    "gunner": {
+      "sprite": "enemy.gunner",
+      "avoid": "block",
+      "bottom": 0,
+      "top": 1.85,
+      "length": 0.5,
+      "width": 0.5,
+      "hp": 1,
+      "frontShield": false,
+      "contactPenalty": 30,
+      "approachSpeed": 0,
+      "fireInterval": 1.3,
+      "fireMin": 6,
+      "fireRange": 30,
+      "weight": 2,
+      "minDistance": 250,
+      "color": "#1a1030",
+      "accent": "#ff2d55"
+    },
+    "drone": {
+      "sprite": "enemy.drone",
+      "avoid": "slide",
+      "bottom": 1.1,
+      "top": 1.75,
+      "length": 0.6,
+      "width": 0.7,
+      "hp": 1,
+      "frontShield": false,
+      "contactPenalty": 25,
+      "approachSpeed": 1.5,
+      "fireInterval": 0,
+      "fireMin": 0,
+      "fireRange": 0,
+      "weight": 2,
+      "minDistance": 350,
+      "color": "#4a4870",
+      "accent": "#ff2d55"
+    },
+    "shield": {
+      "sprite": "enemy.shield",
+      "avoid": "block",
+      "bottom": 0,
+      "top": 1.85,
+      "length": 0.5,
+      "width": 0.6,
+      "hp": 3,
+      "frontShield": true,
+      "contactPenalty": 35,
+      "approachSpeed": 1.5,
+      "fireInterval": 0,
+      "fireMin": 0,
+      "fireRange": 0,
+      "weight": 1,
+      "minDistance": 500,
+      "color": "#14142a",
+      "accent": "#37f2c8"
+    }
+  },
+  "bullet": {
+    "sprite": "projectile.bullet",
+    "speed": 14,
+    "bottom": 0.95,
+    "top": 1.3,
+    "length": 0.3,
+    "width": 0.2,
+    "penalty": 20
+  },
+  "chains": {
+    "spark": {
+      "rarity": "common",
+      "price": 0,
+      "attack": "projectile",
+      "base": {
+        "power": 1,
+        "range": 26,
+        "cooldown": 1.2,
+        "duration": 0
+      },
+      "growth": {
+        "power": 0.25,
+        "range": 0.08,
+        "cooldown": -0.08,
+        "duration": 0
+      },
+      "maxLevel": 5,
+      "upgradeCosts": [
+        200,
+        400,
+        800,
+        1600
+      ],
+      "projectileSpeed": 30,
+      "destroysObstacles": false,
+      "breaksShield": false,
+      "dashEnemyEffect": "pass",
+      "icon": "icon.chain_spark",
+      "projectileSprite": "projectile.spark",
+      "wearSprite": "layer.chain.spark"
+    },
+    "breaker": {
+      "rarity": "rare",
+      "price": 1500,
+      "attack": "projectile",
+      "base": {
+        "power": 2,
+        "range": 20,
+        "cooldown": 2.2,
+        "duration": 0
+      },
+      "growth": {
+        "power": 0.25,
+        "range": 0.08,
+        "cooldown": -0.08,
+        "duration": 0
+      },
+      "maxLevel": 5,
+      "upgradeCosts": [
+        300,
+        600,
+        1200,
+        2400
+      ],
+      "projectileSpeed": 24,
+      "destroysObstacles": true,
+      "breaksShield": true,
+      "dashEnemyEffect": "pass",
+      "icon": "icon.chain_breaker",
+      "projectileSprite": "projectile.breaker",
+      "wearSprite": "layer.chain.breaker"
+    },
+    "phantom": {
+      "rarity": "epic",
+      "price": 3000,
+      "attack": "dash",
+      "base": {
+        "power": 0,
+        "range": 14,
+        "cooldown": 4,
+        "duration": 0.6
+      },
+      "growth": {
+        "power": 0,
+        "range": 0.1,
+        "cooldown": -0.08,
+        "duration": 0.1
+      },
+      "maxLevel": 5,
+      "upgradeCosts": [
+        400,
+        800,
+        1600,
+        3200
+      ],
+      "projectileSpeed": 0,
+      "destroysObstacles": false,
+      "breaksShield": true,
+      "dashEnemyEffect": "defeat",
+      "icon": "icon.chain_phantom",
+      "projectileSprite": null,
+      "wearSprite": "layer.chain.phantom"
+    }
+  },
+  "chainSettings": {
+    "starter": "spark",
+    "minCooldown": 0.3,
+    "projectileHeight": 1,
+    "shotPoolSize": 12,
+    "dashGrace": 0.25,
+    "unlockAllForTesting": false
+  },
+  "items": {
+    "body": {
+      "base": {
+        "sprite": "layer.body.base",
+        "price": 0
+      }
+    },
+    "mouth": {
+      "smile": {
+        "sprite": "layer.mouth.smile",
+        "price": 0
+      },
+      "neutral": {
+        "sprite": "layer.mouth.neutral",
+        "price": 0
+      }
+    },
+    "eyes": {
+      "round": {
+        "sprite": "layer.eyes.round",
+        "price": 0
+      },
+      "sharp": {
+        "sprite": "layer.eyes.sharp",
+        "price": 0
+      }
+    },
+    "brows": {
+      "straight": {
+        "sprite": "layer.brows.straight",
+        "price": 0
+      },
+      "arched": {
+        "sprite": "layer.brows.arched",
+        "price": 0
+      }
+    },
+    "hair": {
+      "short": {
+        "sprite": "layer.hair.short",
+        "price": 0
+      },
+      "afro": {
+        "sprite": "layer.hair.afro",
+        "price": 0
+      },
+      "braids": {
+        "sprite": "layer.hair.braids",
+        "price": 0
+      }
+    },
+    "shoes": {
+      "sneakers": {
+        "sprite": "layer.shoes.sneakers",
+        "price": 0
+      },
+      "boots": {
+        "sprite": "layer.shoes.boots",
+        "price": 300
+      }
+    },
+    "pants": {
+      "jeans": {
+        "sprite": "layer.pants.jeans",
+        "price": 0
+      },
+      "cargo": {
+        "sprite": "layer.pants.cargo",
+        "price": 300
+      },
+      "shorts": {
+        "sprite": "layer.pants.shorts",
+        "price": 200
+      }
+    },
+    "shirt": {
+      "tee": {
+        "sprite": "layer.shirt.tee",
+        "price": 0
+      },
+      "hoodie": {
+        "sprite": "layer.shirt.hoodie",
+        "price": 400
+      },
+      "tank": {
+        "sprite": "layer.shirt.tank",
+        "price": 200
+      }
+    },
+    "accessory": {
+      "cap": {
+        "sprite": "layer.accessory.cap",
+        "price": 250
+      },
+      "headphones": {
+        "sprite": "layer.accessory.headphones",
+        "price": 500
+      },
+      "glasses": {
+        "sprite": "layer.accessory.glasses",
+        "price": 250
+      }
+    }
+  },
+  "tints": {
+    "skin": [
+      "#f3d2b3",
+      "#e0ac82",
+      "#c08a5e",
+      "#9a6a48",
+      "#6e4a32",
+      "#4a3020"
+    ],
+    "hair": [
+      "#17120f",
+      "#4a2c1a",
+      "#8a5a2b",
+      "#d9b45a",
+      "#b53a2a",
+      "#37f2c8"
+    ]
+  },
+  "characterSettings": {
+    "openCreatorOnFirstLaunch": true,
+    "unlockAllForTesting": false
+  },
+  "speed": {
+    "start": 11,
+    "curve": "exponential",
+    "doublingDistance": 1300,
+    "gainPerUnit": 0.006,
+    "max": 32
+  },
+  "movement": {
+    "laneChangeTime": 0.14,
+    "jumpHeight": 1.6,
+    "jumpAirTime": 0.62,
+    "jumpBufferTime": 0.12,
+    "slideTime": 0.65,
+    "fastFallSpeed": 16
+  },
+  "lanes": {
+    "count": 3,
+    "band": 3,
+    "start": 1,
+    "width": 2
+  },
+  "player": {
+    "width": 0.9,
+    "height": 1.8,
+    "slideHeight": 0.8,
+    "stepsPerUnit": 0.45
+  },
+  "playerHitbox": {
+    "halfWidth": 0.35,
+    "halfDepth": 0.3,
+    "sideForgiveness": 0.15,
+    "verticalForgiveness": 0.12
+  },
+  "pursuit": {
+    "start": 30,
+    "max": 100,
+    "warning": 50,
+    "danger": 80,
+    "decayPerSecond": 2,
+    "decayDelay": 3,
+    "penaltyScale": 1.5,
+    "hitInvulnerable": 1,
+    "stumbleSpeedFactor": 0.7,
+    "pushBackEnemyHit": 12,
+    "pushBackBonus": 20,
+    "pursuerFarZ": -4.7,
+    "pursuerNearZ": -1.1,
+    "pursuerOffsets": [
+      -1.5,
+      0,
+      1.5
+    ]
+  },
+  "sideCollisions": {
+    "edgePenalty": 8,
+    "edgeCostsOnEmptyRoad": false,
+    "sidePenalty": 15,
+    "bounceBack": true,
+    "bumpTime": 0.2,
+    "bumpShake": 0.25
+  },
+  "pacing": {
+    "enabled": true,
+    "intenseTime": 15,
+    "restTime": 2,
+    "forceMoveMin": 2.5,
+    "forceMoveMax": 4,
+    "wallKinds": [
+      "roadblock",
+      "van"
+    ],
+    "intenseFillBonus": 0.15
+  },
+  "track": {
+    "safeStart": 45,
+    "rampDistance": 2500,
+    "rowGapStart": 1.25,
+    "rowGapEnd": 0.7,
+    "fillStart": 0.35,
+    "fillEnd": 0.8,
+    "enemyStart": 0.15,
+    "enemyEnd": 0.4,
+    "freeLaneShift": 0.35,
+    "poolSize": 48,
+    "enemyPoolSize": 24,
+    "bulletPoolSize": 24,
+    "recycleBehind": 5,
+    "aheadMargin": 10
+  },
+  "cameraViews": {
+    "main": {
+      "horizon": 0.42,
+      "playerLine": 0.93,
+      "playerScreenShare": 0.34,
+      "focal": 5.5,
+      "followX": 0.8,
+      "farDepth": 90,
+      "nearDepth": -1.5
+    },
+    "wide": {
+      "horizon": 0.34,
+      "playerLine": 0.8,
+      "playerScreenShare": 0.137,
+      "focal": 9,
+      "followX": 0.35,
+      "farDepth": 90,
+      "nearDepth": -3.2
+    }
+  },
+  "camera": {
+    "viewWidth": 720,
+    "minViewHeight": 1280,
+    "maxViewHeight": 1600,
+    "runView": "main",
+    "driveView": "wide",
+    "transitionTime": 0.6
+  },
+  "scenery": {
+    "segmentLength": 8,
+    "buildingGap": 1.6,
+    "buildingWidth": 2.4,
+    "buildingMinHeight": 4,
+    "buildingMaxHeight": 16,
+    "variants": 24
+  },
+  "theme": {
+    "title": "SHIN CAO RUNNERS",
+    "colors": {
+      "sky": "#0d0a1f",
+      "skyGlow": "#3b1552",
+      "systemEye": "#ff2d55",
+      "ground": "#15131f",
+      "road": "#221f33",
+      "roadStripe": "#2a2740",
+      "laneLine": "#37f2c8",
+      "buildingA": "#1c1836",
+      "buildingB": "#261c40",
+      "window": "#ff4d7a",
+      "neon": "#37f2c8",
+      "playerBody": "#f2f2f7",
+      "playerPants": "#3a3f66",
+      "playerSkin": "#9a6a48",
+      "playerHair": "#17120f",
+      "playerShoes": "#ff2d55",
+      "chain": "#ffd34d",
+      "shadow": "#000000",
+      "post": "#9a9cc4"
+    },
+    "fontStack": "system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Hiragino Sans', 'Noto Sans JP', sans-serif"
+  },
+  "economy": {
+    "startCoins": 0,
+    "score": {
+      "perMeter": 1,
+      "perCoin": 10,
+      "perDefeat": 25
+    },
+    "distanceBonus": {
+      "meters": 100,
+      "coins": 2
+    },
+    "recordBonus": 50,
+    "itemRewardDistance": 2000,
+    "itemReward": "revive"
+  },
+  "specialItems": {
+    "revive": {
+      "price": 600,
+      "icon": "icon.revive"
+    }
+  },
+  "shop": {
+    "playAfterChainPurchase": true,
+    "wearAfterOutfitPurchase": true
+  },
+  "endSequence": [
+    "continue",
+    "rewards",
+    "shopPrompt"
+  ],
+  "revive": {
+    "maxPerRun": 1,
+    "withItem": true,
+    "withAllCoins": true,
+    "minCoins": 1,
+    "invulnerable": 2.5,
+    "gaugeAfter": 40,
+    "clearAhead": 14
+  },
+  "tutorial": {
+    "enabled": true,
+    "steps": [
+      {
+        "id": "left",
+        "place": "goLeft"
+      },
+      {
+        "id": "right",
+        "place": "goRight"
+      },
+      {
+        "id": "jump",
+        "place": "jump"
+      },
+      {
+        "id": "slide",
+        "place": "slide"
+      },
+      {
+        "id": "attack",
+        "place": "attack"
+      }
+    ],
+    "kinds": {
+      "block": "roadblock",
+      "jump": "barrier",
+      "slide": "sign",
+      "enemy": "agent"
+    },
+    "firstAt": 25,
+    "gap": 14,
+    "spawnAhead": 28,
+    "passMargin": 1.5,
+    "maxGauge": 60,
+    "doneMessageDistance": 45
+  },
+  "intro": {
+    "enabled": true,
+    "slides": [
+      "intro_1",
+      "intro_2",
+      "intro_3"
+    ]
+  },
+  "run": {
+    "restartDelay": 0.6,
+    "randomCourse": true
+  },
+  "multiplayer": {
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "defaultPlayers": 4,
+    "lanesPerPlayer": 3,
+    "rules": {
+      "paceByTime": true,
+      "keepVehicle": true
+    },
+    "cameraFollow": 1,
+    "countdown": 3,
+    "contacts": {
+      "width": 0.6,
+      "depth": 0.9,
+      "sidePenalty": 20,
+      "rearPenalty": 25
+    },
+    "system": {
+      "startBehind": 30,
+      "speedBonus": 5,
+      "aheadSlow": 3,
+      "hitPenalty": 30,
+      "knockBack": 14,
+      "hitCooldown": 2.5
+    },
+    "leaderCaughtBonus": 300,
+    "placeRewards": [
+      400,
+      200,
+      100,
+      50
+    ],
+    "colors": [
+      "#37f2c8",
+      "#ffd34d",
+      "#ff2d55",
+      "#6b5bff"
+    ],
+    "bots": {
+      "steerRange": 25,
+      "attacks": true,
+      "steal": true,
+      "dodgeSystem": 6,
+      "freezePerSecond": 0.12,
+      "freezeTime": 0.7
+    },
+    "botNames": [
+      "Kenzo",
+      "Mira",
+      "Duke"
+    ]
+  },
+  "keyboard": {
+    "left": [
+      "q",
+      "arrowleft"
+    ],
+    "right": [
+      "d",
+      "arrowright"
+    ],
+    "jump": [
+      "z",
+      "arrowup",
+      " "
+    ],
+    "slide": [
+      "s",
+      "arrowdown"
+    ],
+    "attack": [
+      "j"
+    ],
+    "pause": [
+      "m",
+      "escape"
+    ]
+  },
+  "touch": {
+    "swipeDistance": 28
+  },
+  "gamepad": {
+    "buttons": {
+      "left": [
+        14
+      ],
+      "right": [
+        15
+      ],
+      "jump": [
+        12,
+        0
+      ],
+      "slide": [
+        13,
+        1
+      ],
+      "attack": [
+        2,
+        7
+      ],
+      "pause": [
+        9
+      ]
+    },
+    "stickX": 0,
+    "stickY": 1,
+    "stickThreshold": 0.55
+  },
+  "texts": {
+    "fr": {
+      "start": "Touche l’écran pour courir",
+      "help": "Glisse : ← → changer de voie, ↑ sauter, ↓ glisser · bouton : attaque de chaîne",
+      "keys": "Clavier : Q D · Z · S · J (attaque) · M (pause)",
+      "paused": "Pause",
+      "resume": "Reprendre",
+      "pause": "Mettre en pause",
+      "distance": "{value} m",
+      "caught": "Le System t’a attrapé !",
+      "pursuit": "System",
+      "fuel": "Essence",
+      "result": "Distance : {value} m",
+      "attack": "Attaque",
+      "chains": "Chaînes",
+      "close": "Fermer",
+      "equip": "Équiper",
+      "equipped": "Équipée",
+      "upgrade": "Améliorer · {value}",
+      "maxLevel": "Niveau max",
+      "level": "Niv. {value}",
+      "coins": "{value} pièces",
+      "notEnough": "Pas assez de pièces",
+      "type_projectile": "Projectile",
+      "type_dash": "Dash invincible",
+      "rarity_common": "Commune",
+      "rarity_rare": "Rare",
+      "rarity_epic": "Épique",
+      "rarity_legendary": "Légendaire",
+      "stat_power": "Puissance",
+      "stat_range": "Portée",
+      "stat_cooldown": "Recharge (s)",
+      "stat_duration": "Invincibilité (s)",
+      "destroys": "Détruit les obstacles",
+      "breaks": "Perce les boucliers",
+      "chain_spark": "Chaîne Étincelle",
+      "chain_breaker": "Chaîne Briseuse",
+      "chain_phantom": "Chaîne Fantôme",
+      "testCoins": "Pièces de test (l’économie arrive à l’étape 6)",
+      "retry": "Touche l’écran pour recommencer",
+      "character": "Personnage",
+      "createCharacter": "Crée ton personnage",
+      "randomize": "Aléatoire",
+      "done": "Valider",
+      "none": "Aucun",
+      "slot_body": "Corps",
+      "slot_mouth": "Bouche",
+      "slot_eyes": "Yeux",
+      "slot_brows": "Sourcils",
+      "slot_hair": "Coiffure",
+      "slot_shoes": "Chaussures",
+      "slot_pants": "Pantalon",
+      "slot_shirt": "T-shirt",
+      "slot_chain": "Chaîne",
+      "slot_accessory": "Accessoire",
+      "tint_skin": "Teint",
+      "tint_hair": "Couleur des cheveux",
+      "item_body_base": "Standard",
+      "item_mouth_smile": "Sourire",
+      "item_mouth_neutral": "Neutre",
+      "item_eyes_round": "Ronds",
+      "item_eyes_sharp": "Perçants",
+      "item_brows_straight": "Droits",
+      "item_brows_arched": "Arqués",
+      "item_hair_short": "Courts",
+      "item_hair_afro": "Afro",
+      "item_hair_braids": "Tresses",
+      "item_shoes_sneakers": "Baskets",
+      "item_shoes_boots": "Bottes",
+      "item_pants_jeans": "Jean",
+      "item_pants_cargo": "Cargo",
+      "item_pants_shorts": "Short",
+      "item_shirt_tee": "T-shirt",
+      "item_shirt_hoodie": "Sweat à capuche",
+      "item_shirt_tank": "Débardeur",
+      "item_accessory_cap": "Casquette",
+      "item_accessory_headphones": "Casque audio",
+      "item_accessory_glasses": "Lunettes",
+      "shop": "Boutique",
+      "buy": "Acheter · {value}",
+      "owned": "Possédé",
+      "shopTab_chains": "Chaînes",
+      "shopTab_outfits": "Tenues",
+      "shopTab_items": "Objets",
+      "special_revive": "Seconde chance (revivre)",
+      "inStock": "En stock : {value}",
+      "moreInShop": "Plus de tenues dans la boutique",
+      "runCoins": "🪙 {value}",
+      "best": "Record : {value} m",
+      "bonus_magnet": "Aimant",
+      "bonus_shield": "Bouclier",
+      "bonus_doubler": "Pièces x2",
+      "continueTitle": "Continuer ?",
+      "reviveItem": "Seconde chance ({value})",
+      "reviveCoins": "Tout dépenser : {value} pièces",
+      "noThanks": "Non merci",
+      "reviveOnce": "Une seule fois par partie.",
+      "rewardsTitle": "Récompenses",
+      "score": "Score",
+      "distanceLabel": "Distance (m)",
+      "coinsPicked": "Pièces ramassées",
+      "distanceBonus": "Bonus de distance",
+      "recordBonus": "Nouveau record !",
+      "itemWon": "Seconde chance gagnée !",
+      "continueButton": "Continuer",
+      "shopPrompt": "Aller à la boutique ?",
+      "yes": "Oui",
+      "no": "Non",
+      "intro_1": "Tu viens d’acheter ta première chaîne Shincao.",
+      "intro_2": "Mais dans cette ville, porter du Shincao est interdit. Le System voit tout.",
+      "intro_3": "Ses agents t’ont repéré. Ils arrivent. Cours !",
+      "giftTitle": "Ta première chaîne",
+      "giftText": "elle est à toi. Son pouvoir t’aidera à semer le System.",
+      "takeChain": "Prendre la chaîne et courir",
+      "tuto_left": "Glisse vers la gauche (Q) pour éviter le barrage",
+      "tuto_right": "Glisse vers la droite (D)",
+      "tuto_jump": "Glisse vers le haut (Z) pour sauter",
+      "tuto_slide": "Glisse vers le bas (S) pour glisser dessous",
+      "tuto_attack": "Touche le bouton d’attaque (J) pour neutraliser l’agent",
+      "tuto_done": "Bien joué ! La vraie course commence.",
+      "shopTab_vehicles": "Véhicules",
+      "vehicle_car": "Voiture volée",
+      "boost": "Boost",
+      "multiplayer": "Multijoueur",
+      "mpTitle": "Course multijoueur",
+      "mpRules": "Vole une voiture et garde-la jusqu’au bout. Chaque erreur te ralentit : c’est le seul moyen de dépasser. Attrapé par le System ? Tu deviens un joueur du System : percute le premier pour gagner des places.",
+      "mpPlayers": "{value} joueurs",
+      "mpLanes": "{value} voies",
+      "mpBots": "Les autres joueurs sont des bots (le jeu en ligne viendra ensuite).",
+      "mpStart": "Lancer la course",
+      "place": "Place",
+      "you": "Toi",
+      "systemPlayer": "System",
+      "runnersLeft": "En course : {value}",
+      "youAreSystem": "Attrapé ! Tu es le System : percute le premier (★) pour gagner une place",
+      "findCar": "Vole une voiture (touche son flanc) et garde-la jusqu’au bout",
+      "go": "GO !",
+      "results": "Classement",
+      "placesGained": "+{value} place(s)",
+      "leaderBonus": "Bonus du premier",
+      "raceCoins": "Pièces gagnées : {value}",
+      "playAgain": "Rejouer",
+      "toMenu": "Menu"
+    },
+    "en": {
+      "start": "Tap the screen to run",
+      "help": "Swipe: ← → change lane, ↑ jump, ↓ slide · button: chain attack",
+      "keys": "Keyboard: Q D · Z · S · J (attack) · M (pause)",
+      "paused": "Paused",
+      "resume": "Resume",
+      "pause": "Pause",
+      "distance": "{value} m",
+      "caught": "The System caught you!",
+      "pursuit": "System",
+      "fuel": "Fuel",
+      "result": "Distance: {value} m",
+      "attack": "Attack",
+      "chains": "Chains",
+      "close": "Close",
+      "equip": "Equip",
+      "equipped": "Equipped",
+      "upgrade": "Upgrade · {value}",
+      "maxLevel": "Max level",
+      "level": "Lv. {value}",
+      "coins": "{value} coins",
+      "notEnough": "Not enough coins",
+      "type_projectile": "Projectile",
+      "type_dash": "Invincible dash",
+      "rarity_common": "Common",
+      "rarity_rare": "Rare",
+      "rarity_epic": "Epic",
+      "rarity_legendary": "Legendary",
+      "stat_power": "Power",
+      "stat_range": "Range",
+      "stat_cooldown": "Cooldown (s)",
+      "stat_duration": "Invincibility (s)",
+      "destroys": "Destroys obstacles",
+      "breaks": "Breaks shields",
+      "chain_spark": "Spark Chain",
+      "chain_breaker": "Breaker Chain",
+      "chain_phantom": "Phantom Chain",
+      "testCoins": "Test coins (the economy comes in step 6)",
+      "retry": "Tap the screen to try again",
+      "character": "Character",
+      "createCharacter": "Create your character",
+      "randomize": "Random",
+      "done": "Done",
+      "none": "None",
+      "slot_body": "Body",
+      "slot_mouth": "Mouth",
+      "slot_eyes": "Eyes",
+      "slot_brows": "Eyebrows",
+      "slot_hair": "Hairstyle",
+      "slot_shoes": "Shoes",
+      "slot_pants": "Pants",
+      "slot_shirt": "T-shirt",
+      "slot_chain": "Chain",
+      "slot_accessory": "Accessory",
+      "tint_skin": "Skin tone",
+      "tint_hair": "Hair colour",
+      "item_body_base": "Standard",
+      "item_mouth_smile": "Smile",
+      "item_mouth_neutral": "Neutral",
+      "item_eyes_round": "Round",
+      "item_eyes_sharp": "Sharp",
+      "item_brows_straight": "Straight",
+      "item_brows_arched": "Arched",
+      "item_hair_short": "Short",
+      "item_hair_afro": "Afro",
+      "item_hair_braids": "Braids",
+      "item_shoes_sneakers": "Sneakers",
+      "item_shoes_boots": "Boots",
+      "item_pants_jeans": "Jeans",
+      "item_pants_cargo": "Cargo pants",
+      "item_pants_shorts": "Shorts",
+      "item_shirt_tee": "T-shirt",
+      "item_shirt_hoodie": "Hoodie",
+      "item_shirt_tank": "Tank top",
+      "item_accessory_cap": "Cap",
+      "item_accessory_headphones": "Headphones",
+      "item_accessory_glasses": "Glasses",
+      "shop": "Shop",
+      "buy": "Buy · {value}",
+      "owned": "Owned",
+      "shopTab_chains": "Chains",
+      "shopTab_outfits": "Outfits",
+      "shopTab_items": "Items",
+      "special_revive": "Second chance (revive)",
+      "inStock": "In stock: {value}",
+      "moreInShop": "More outfits in the shop",
+      "runCoins": "🪙 {value}",
+      "best": "Best: {value} m",
+      "bonus_magnet": "Magnet",
+      "bonus_shield": "Shield",
+      "bonus_doubler": "Coins x2",
+      "continueTitle": "Continue?",
+      "reviveItem": "Second chance ({value})",
+      "reviveCoins": "Spend everything: {value} coins",
+      "noThanks": "No thanks",
+      "reviveOnce": "Only once per run.",
+      "rewardsTitle": "Rewards",
+      "score": "Score",
+      "distanceLabel": "Distance (m)",
+      "coinsPicked": "Coins picked up",
+      "distanceBonus": "Distance bonus",
+      "recordBonus": "New record!",
+      "itemWon": "Second chance won!",
+      "continueButton": "Continue",
+      "shopPrompt": "Go to the shop?",
+      "yes": "Yes",
+      "no": "No",
+      "intro_1": "You just bought your first Shincao chain.",
+      "intro_2": "But in this city, wearing Shincao is forbidden. The System sees everything.",
+      "intro_3": "Its agents have spotted you. They are coming. Run!",
+      "giftTitle": "Your first chain",
+      "giftText": "it is yours. Its power will help you shake off the System.",
+      "takeChain": "Take the chain and run",
+      "tuto_left": "Swipe left (Q) to avoid the roadblock",
+      "tuto_right": "Swipe right (D)",
+      "tuto_jump": "Swipe up (Z) to jump",
+      "tuto_slide": "Swipe down (S) to slide under",
+      "tuto_attack": "Press the attack button (J) to take down the agent",
+      "tuto_done": "Well done! The real run begins.",
+      "shopTab_vehicles": "Vehicles",
+      "vehicle_car": "Stolen car",
+      "boost": "Boost",
+      "multiplayer": "Multiplayer",
+      "mpTitle": "Multiplayer race",
+      "mpRules": "Steal a car and keep it to the end. Every mistake slows you down: it is the only way to overtake. Caught by the System? You become a System player: hit the leader to win places.",
+      "mpPlayers": "{value} players",
+      "mpLanes": "{value} lanes",
+      "mpBots": "The other players are bots (online play comes next).",
+      "mpStart": "Start the race",
+      "place": "Place",
+      "you": "You",
+      "systemPlayer": "System",
+      "runnersLeft": "Still running: {value}",
+      "youAreSystem": "Caught! You are the System: hit the leader (★) to win a place",
+      "findCar": "Steal a car (touch its side) and keep it to the end",
+      "go": "GO!",
+      "results": "Ranking",
+      "placesGained": "+{value} place(s)",
+      "leaderBonus": "Leader bonus",
+      "raceCoins": "Coins won: {value}",
+      "playAgain": "Race again",
+      "toMenu": "Menu"
+    },
+    "es": {
+      "start": "Toca la pantalla para correr",
+      "help": "Desliza: ← → cambiar de carril, ↑ saltar, ↓ rodar · botón: ataque de cadena",
+      "keys": "Teclado: Q D · Z · S · J (ataque) · M (pausa)",
+      "paused": "Pausa",
+      "resume": "Continuar",
+      "pause": "Pausar",
+      "distance": "{value} m",
+      "caught": "¡El Sistema te atrapó!",
+      "pursuit": "Sistema",
+      "fuel": "Gasolina",
+      "result": "Distancia: {value} m",
+      "attack": "Ataque",
+      "chains": "Cadenas",
+      "close": "Cerrar",
+      "equip": "Equipar",
+      "equipped": "Equipada",
+      "upgrade": "Mejorar · {value}",
+      "maxLevel": "Nivel máx.",
+      "level": "Nv. {value}",
+      "coins": "{value} monedas",
+      "notEnough": "No hay monedas suficientes",
+      "type_projectile": "Proyectil",
+      "type_dash": "Embestida invencible",
+      "rarity_common": "Común",
+      "rarity_rare": "Rara",
+      "rarity_epic": "Épica",
+      "rarity_legendary": "Legendaria",
+      "stat_power": "Potencia",
+      "stat_range": "Alcance",
+      "stat_cooldown": "Recarga (s)",
+      "stat_duration": "Invencibilidad (s)",
+      "destroys": "Destruye obstáculos",
+      "breaks": "Atraviesa escudos",
+      "chain_spark": "Cadena Chispa",
+      "chain_breaker": "Cadena Rompedora",
+      "chain_phantom": "Cadena Fantasma",
+      "testCoins": "Monedas de prueba (la economía llega en la etapa 6)",
+      "retry": "Toca la pantalla para reintentar",
+      "character": "Personaje",
+      "createCharacter": "Crea tu personaje",
+      "randomize": "Aleatorio",
+      "done": "Listo",
+      "none": "Ninguno",
+      "slot_body": "Cuerpo",
+      "slot_mouth": "Boca",
+      "slot_eyes": "Ojos",
+      "slot_brows": "Cejas",
+      "slot_hair": "Peinado",
+      "slot_shoes": "Zapatos",
+      "slot_pants": "Pantalón",
+      "slot_shirt": "Camiseta",
+      "slot_chain": "Cadena",
+      "slot_accessory": "Accesorio",
+      "tint_skin": "Tono de piel",
+      "tint_hair": "Color de pelo",
+      "item_body_base": "Estándar",
+      "item_mouth_smile": "Sonrisa",
+      "item_mouth_neutral": "Neutra",
+      "item_eyes_round": "Redondos",
+      "item_eyes_sharp": "Afilados",
+      "item_brows_straight": "Rectas",
+      "item_brows_arched": "Arqueadas",
+      "item_hair_short": "Corto",
+      "item_hair_afro": "Afro",
+      "item_hair_braids": "Trenzas",
+      "item_shoes_sneakers": "Zapatillas",
+      "item_shoes_boots": "Botas",
+      "item_pants_jeans": "Vaqueros",
+      "item_pants_cargo": "Cargo",
+      "item_pants_shorts": "Pantalón corto",
+      "item_shirt_tee": "Camiseta",
+      "item_shirt_hoodie": "Sudadera",
+      "item_shirt_tank": "Camiseta sin mangas",
+      "item_accessory_cap": "Gorra",
+      "item_accessory_headphones": "Auriculares",
+      "item_accessory_glasses": "Gafas",
+      "shop": "Tienda",
+      "buy": "Comprar · {value}",
+      "owned": "Tuyo",
+      "shopTab_chains": "Cadenas",
+      "shopTab_outfits": "Ropa",
+      "shopTab_items": "Objetos",
+      "special_revive": "Segunda oportunidad (revivir)",
+      "inStock": "En stock: {value}",
+      "moreInShop": "Más ropa en la tienda",
+      "runCoins": "🪙 {value}",
+      "best": "Récord: {value} m",
+      "bonus_magnet": "Imán",
+      "bonus_shield": "Escudo",
+      "bonus_doubler": "Monedas x2",
+      "continueTitle": "¿Continuar?",
+      "reviveItem": "Segunda oportunidad ({value})",
+      "reviveCoins": "Gastarlo todo: {value} monedas",
+      "noThanks": "No, gracias",
+      "reviveOnce": "Solo una vez por partida.",
+      "rewardsTitle": "Recompensas",
+      "score": "Puntuación",
+      "distanceLabel": "Distancia (m)",
+      "coinsPicked": "Monedas recogidas",
+      "distanceBonus": "Bonus de distancia",
+      "recordBonus": "¡Nuevo récord!",
+      "itemWon": "¡Segunda oportunidad ganada!",
+      "continueButton": "Continuar",
+      "shopPrompt": "¿Ir a la tienda?",
+      "yes": "Sí",
+      "no": "No",
+      "intro_1": "Acabas de comprar tu primera cadena Shincao.",
+      "intro_2": "Pero en esta ciudad, llevar Shincao está prohibido. El System lo ve todo.",
+      "intro_3": "Sus agentes te han localizado. Ya vienen. ¡Corre!",
+      "giftTitle": "Tu primera cadena",
+      "giftText": "es tuya. Su poder te ayudará a escapar del System.",
+      "takeChain": "Coger la cadena y correr",
+      "tuto_left": "Desliza a la izquierda (Q) para esquivar la barrera",
+      "tuto_right": "Desliza a la derecha (D)",
+      "tuto_jump": "Desliza hacia arriba (Z) para saltar",
+      "tuto_slide": "Desliza hacia abajo (S) para pasar por debajo",
+      "tuto_attack": "Pulsa el botón de ataque (J) para neutralizar al agente",
+      "tuto_done": "¡Bien hecho! Empieza la carrera de verdad.",
+      "shopTab_vehicles": "Vehículos",
+      "vehicle_car": "Coche robado",
+      "boost": "Turbo",
+      "multiplayer": "Multijugador",
+      "mpTitle": "Carrera multijugador",
+      "mpRules": "Roba un coche y quédatelo hasta el final. Cada error te frena: es la única forma de adelantar. ¿Te atrapa el System? Te conviertes en jugador del System: choca con el primero para ganar puestos.",
+      "mpPlayers": "{value} jugadores",
+      "mpLanes": "{value} carriles",
+      "mpBots": "Los demás jugadores son bots (el juego en línea llegará después).",
+      "mpStart": "Empezar la carrera",
+      "place": "Puesto",
+      "you": "Tú",
+      "systemPlayer": "System",
+      "runnersLeft": "En carrera: {value}",
+      "youAreSystem": "¡Atrapado! Eres el System: choca con el primero (★) para ganar un puesto",
+      "findCar": "Roba un coche (toca su lateral) y quédatelo hasta el final",
+      "go": "¡YA!",
+      "results": "Clasificación",
+      "placesGained": "+{value} puesto(s)",
+      "leaderBonus": "Bonus del primero",
+      "raceCoins": "Monedas ganadas: {value}",
+      "playAgain": "Otra carrera",
+      "toMenu": "Menú"
+    },
+    "ko": {
+      "start": "화면을 터치해 달리기",
+      "help": "스와이프: ← → 차선 변경, ↑ 점프, ↓ 슬라이드 · 버튼: 체인 공격",
+      "keys": "키보드: Q D · Z · S · J (공격) · M (일시정지)",
+      "paused": "일시정지",
+      "resume": "계속하기",
+      "pause": "일시정지",
+      "distance": "{value} m",
+      "caught": "시스템에 잡혔다!",
+      "pursuit": "시스템",
+      "fuel": "연료",
+      "result": "거리: {value} m",
+      "attack": "공격",
+      "chains": "체인",
+      "close": "닫기",
+      "equip": "장착",
+      "equipped": "장착됨",
+      "upgrade": "강화 · {value}",
+      "maxLevel": "최대 레벨",
+      "level": "Lv. {value}",
+      "coins": "{value} 코인",
+      "notEnough": "코인이 부족합니다",
+      "type_projectile": "투사체",
+      "type_dash": "무적 대시",
+      "rarity_common": "일반",
+      "rarity_rare": "레어",
+      "rarity_epic": "에픽",
+      "rarity_legendary": "전설",
+      "stat_power": "위력",
+      "stat_range": "사거리",
+      "stat_cooldown": "재사용 대기 (초)",
+      "stat_duration": "무적 시간 (초)",
+      "destroys": "장애물 파괴",
+      "breaks": "방패 관통",
+      "chain_spark": "스파크 체인",
+      "chain_breaker": "브레이커 체인",
+      "chain_phantom": "팬텀 체인",
+      "testCoins": "테스트 코인 (경제 시스템은 6단계)",
+      "retry": "화면을 터치해 다시 시작",
+      "character": "캐릭터",
+      "createCharacter": "캐릭터 만들기",
+      "randomize": "랜덤",
+      "done": "완료",
+      "none": "없음",
+      "slot_body": "체형",
+      "slot_mouth": "입",
+      "slot_eyes": "눈",
+      "slot_brows": "눈썹",
+      "slot_hair": "헤어스타일",
+      "slot_shoes": "신발",
+      "slot_pants": "바지",
+      "slot_shirt": "티셔츠",
+      "slot_chain": "체인",
+      "slot_accessory": "액세서리",
+      "tint_skin": "피부색",
+      "tint_hair": "머리색",
+      "item_body_base": "기본",
+      "item_mouth_smile": "미소",
+      "item_mouth_neutral": "무표정",
+      "item_eyes_round": "동그란 눈",
+      "item_eyes_sharp": "날카로운 눈",
+      "item_brows_straight": "일자 눈썹",
+      "item_brows_arched": "아치형 눈썹",
+      "item_hair_short": "짧은 머리",
+      "item_hair_afro": "아프로",
+      "item_hair_braids": "땋은 머리",
+      "item_shoes_sneakers": "스니커즈",
+      "item_shoes_boots": "부츠",
+      "item_pants_jeans": "청바지",
+      "item_pants_cargo": "카고 바지",
+      "item_pants_shorts": "반바지",
+      "item_shirt_tee": "티셔츠",
+      "item_shirt_hoodie": "후드티",
+      "item_shirt_tank": "민소매",
+      "item_accessory_cap": "모자",
+      "item_accessory_headphones": "헤드폰",
+      "item_accessory_glasses": "안경",
+      "shop": "상점",
+      "buy": "구매 · {value}",
+      "owned": "보유",
+      "shopTab_chains": "체인",
+      "shopTab_outfits": "의상",
+      "shopTab_items": "아이템",
+      "special_revive": "두 번째 기회 (부활)",
+      "inStock": "보유: {value}",
+      "moreInShop": "상점에서 더 많은 의상",
+      "runCoins": "🪙 {value}",
+      "best": "최고: {value} m",
+      "bonus_magnet": "자석",
+      "bonus_shield": "방패",
+      "bonus_doubler": "코인 x2",
+      "continueTitle": "계속할까요?",
+      "reviveItem": "두 번째 기회 ({value})",
+      "reviveCoins": "전부 사용: 코인 {value}개",
+      "noThanks": "괜찮아요",
+      "reviveOnce": "한 판에 한 번만.",
+      "rewardsTitle": "보상",
+      "score": "점수",
+      "distanceLabel": "거리 (m)",
+      "coinsPicked": "모은 코인",
+      "distanceBonus": "거리 보너스",
+      "recordBonus": "신기록!",
+      "itemWon": "두 번째 기회 획득!",
+      "continueButton": "계속",
+      "shopPrompt": "상점으로 갈까요?",
+      "yes": "예",
+      "no": "아니요",
+      "intro_1": "방금 첫 Shincao 체인을 샀다.",
+      "intro_2": "하지만 이 도시에서 Shincao 착용은 금지다. System은 모든 것을 본다.",
+      "intro_3": "요원들이 너를 발견했다. 온다. 달려!",
+      "giftTitle": "첫 번째 체인",
+      "giftText": "이제 네 것이다. 그 힘이 System을 따돌리는 데 도움이 될 것이다.",
+      "takeChain": "체인을 들고 달리기",
+      "tuto_left": "왼쪽으로 밀어(Q) 바리케이드를 피하세요",
+      "tuto_right": "오른쪽으로 밀기 (D)",
+      "tuto_jump": "위로 밀어(Z) 점프",
+      "tuto_slide": "아래로 밀어(S) 밑으로 미끄러지기",
+      "tuto_attack": "공격 버튼(J)을 눌러 요원을 쓰러뜨리세요",
+      "tuto_done": "잘했어요! 진짜 달리기가 시작됩니다.",
+      "shopTab_vehicles": "차량",
+      "vehicle_car": "훔친 차",
+      "boost": "부스트",
+      "multiplayer": "멀티플레이",
+      "mpTitle": "멀티플레이 레이스",
+      "mpRules": "차를 훔쳐 끝까지 지키세요. 실수할 때마다 느려집니다: 추월하는 유일한 방법이죠. System에 잡히면 System 플레이어가 되어 1위를 들이받아 순위를 올리세요.",
+      "mpPlayers": "{value}명",
+      "mpLanes": "{value}차선",
+      "mpBots": "다른 플레이어는 봇입니다 (온라인은 다음에).",
+      "mpStart": "레이스 시작",
+      "place": "순위",
+      "you": "나",
+      "systemPlayer": "System",
+      "runnersLeft": "달리는 중: {value}",
+      "youAreSystem": "잡혔다! 너는 System: 1위(★)를 들이받아 순위를 올려라",
+      "findCar": "차를 훔쳐서(옆면 터치) 끝까지 지키세요",
+      "go": "GO!",
+      "results": "순위표",
+      "placesGained": "+{value}위",
+      "leaderBonus": "1위 보너스",
+      "raceCoins": "획득 코인: {value}",
+      "playAgain": "다시 달리기",
+      "toMenu": "메뉴"
+    },
+    "ja": {
+      "start": "画面をタップして走る",
+      "help": "スワイプ：← → レーン移動、↑ ジャンプ、↓ スライディング・ボタン：チェーン攻撃",
+      "keys": "キーボード：Q D · Z · S · J（攻撃）· M（ポーズ）",
+      "paused": "ポーズ",
+      "resume": "再開",
+      "pause": "ポーズ",
+      "distance": "{value} m",
+      "caught": "システムに捕まった！",
+      "pursuit": "システム",
+      "fuel": "燃料",
+      "result": "距離：{value} m",
+      "attack": "攻撃",
+      "chains": "チェーン",
+      "close": "閉じる",
+      "equip": "装備",
+      "equipped": "装備中",
+      "upgrade": "強化 · {value}",
+      "maxLevel": "最大レベル",
+      "level": "Lv. {value}",
+      "coins": "{value} コイン",
+      "notEnough": "コインが足りません",
+      "type_projectile": "プロジェクタイル",
+      "type_dash": "無敵ダッシュ",
+      "rarity_common": "コモン",
+      "rarity_rare": "レア",
+      "rarity_epic": "エピック",
+      "rarity_legendary": "レジェンド",
+      "stat_power": "威力",
+      "stat_range": "射程",
+      "stat_cooldown": "クールダウン（秒）",
+      "stat_duration": "無敵時間（秒）",
+      "destroys": "障害物を破壊",
+      "breaks": "シールド貫通",
+      "chain_spark": "スパークチェーン",
+      "chain_breaker": "ブレイカーチェーン",
+      "chain_phantom": "ファントムチェーン",
+      "testCoins": "テスト用コイン（経済はステップ6で追加）",
+      "retry": "画面をタップしてリトライ",
+      "character": "キャラクター",
+      "createCharacter": "キャラクターを作ろう",
+      "randomize": "ランダム",
+      "done": "決定",
+      "none": "なし",
+      "slot_body": "体型",
+      "slot_mouth": "口",
+      "slot_eyes": "目",
+      "slot_brows": "眉",
+      "slot_hair": "髪型",
+      "slot_shoes": "靴",
+      "slot_pants": "パンツ",
+      "slot_shirt": "Tシャツ",
+      "slot_chain": "チェーン",
+      "slot_accessory": "アクセサリー",
+      "tint_skin": "肌の色",
+      "tint_hair": "髪の色",
+      "item_body_base": "標準",
+      "item_mouth_smile": "笑顔",
+      "item_mouth_neutral": "無表情",
+      "item_eyes_round": "丸い目",
+      "item_eyes_sharp": "鋭い目",
+      "item_brows_straight": "ストレート",
+      "item_brows_arched": "アーチ",
+      "item_hair_short": "ショート",
+      "item_hair_afro": "アフロ",
+      "item_hair_braids": "編み込み",
+      "item_shoes_sneakers": "スニーカー",
+      "item_shoes_boots": "ブーツ",
+      "item_pants_jeans": "ジーンズ",
+      "item_pants_cargo": "カーゴパンツ",
+      "item_pants_shorts": "ショートパンツ",
+      "item_shirt_tee": "Tシャツ",
+      "item_shirt_hoodie": "パーカー",
+      "item_shirt_tank": "タンクトップ",
+      "item_accessory_cap": "キャップ",
+      "item_accessory_headphones": "ヘッドホン",
+      "item_accessory_glasses": "メガネ",
+      "shop": "ショップ",
+      "buy": "購入 · {value}",
+      "owned": "所持",
+      "shopTab_chains": "チェーン",
+      "shopTab_outfits": "服",
+      "shopTab_items": "アイテム",
+      "special_revive": "セカンドチャンス（復活）",
+      "inStock": "所持数：{value}",
+      "moreInShop": "ショップに服がもっとあります",
+      "runCoins": "🪙 {value}",
+      "best": "ベスト：{value} m",
+      "bonus_magnet": "マグネット",
+      "bonus_shield": "シールド",
+      "bonus_doubler": "コイン2倍",
+      "continueTitle": "コンティニュー？",
+      "reviveItem": "セカンドチャンス（{value}）",
+      "reviveCoins": "全部使う：{value}コイン",
+      "noThanks": "やめておく",
+      "reviveOnce": "1回のランで1度だけ。",
+      "rewardsTitle": "リザルト",
+      "score": "スコア",
+      "distanceLabel": "距離 (m)",
+      "coinsPicked": "拾ったコイン",
+      "distanceBonus": "距離ボーナス",
+      "recordBonus": "新記録！",
+      "itemWon": "セカンドチャンス獲得！",
+      "continueButton": "次へ",
+      "shopPrompt": "ショップへ行く？",
+      "yes": "はい",
+      "no": "いいえ",
+      "intro_1": "初めてのShincaoチェーンを買った。",
+      "intro_2": "でもこの街ではShincaoの着用は禁止。Systemはすべてを見ている。",
+      "intro_3": "エージェントに見つかった。来るぞ。走れ！",
+      "giftTitle": "最初のチェーン",
+      "giftText": "君のものだ。その力でSystemを振り切ろう。",
+      "takeChain": "チェーンを持って走る",
+      "tuto_left": "左にスワイプ（Q）してバリケードをよけよう",
+      "tuto_right": "右にスワイプ（D）",
+      "tuto_jump": "上にスワイプ（Z）でジャンプ",
+      "tuto_slide": "下にスワイプ（S）でスライディング",
+      "tuto_attack": "攻撃ボタン（J）でエージェントを倒そう",
+      "tuto_done": "よくできました！本当のランが始まる。",
+      "shopTab_vehicles": "乗り物",
+      "vehicle_car": "盗んだ車",
+      "boost": "ブースト",
+      "multiplayer": "マルチプレイ",
+      "mpTitle": "マルチプレイレース",
+      "mpRules": "車を盗んで最後まで乗り続けよう。ミスすると遅くなる：それが追い抜く唯一の方法。Systemに捕まったらSystemプレイヤーになり、1位にぶつかって順位を上げよう。",
+      "mpPlayers": "{value}人",
+      "mpLanes": "{value}レーン",
+      "mpBots": "ほかのプレイヤーはボットです（オンラインは次の段階で）。",
+      "mpStart": "レース開始",
+      "place": "順位",
+      "you": "あなた",
+      "systemPlayer": "System",
+      "runnersLeft": "走行中：{value}",
+      "youAreSystem": "捕まった！あなたはSystem：1位（★）にぶつかって順位を上げよう",
+      "findCar": "車を盗んで（横に触れる）最後まで乗り続けよう",
+      "go": "GO!",
+      "results": "順位",
+      "placesGained": "+{value}位",
+      "leaderBonus": "1位ボーナス",
+      "raceCoins": "獲得コイン：{value}",
+      "playAgain": "もう一度",
+      "toMenu": "メニュー"
+    }
+  },
+  "layerOrder": [
+    "body",
+    "mouth",
+    "eyes",
+    "brows",
+    "hair",
+    "shoes",
+    "pants",
+    "shirt",
+    "chain",
+    "accessory"
+  ]
+}
