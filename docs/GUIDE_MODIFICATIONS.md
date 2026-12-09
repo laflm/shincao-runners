@@ -186,18 +186,47 @@ Add a vehicle (example: a motorbike, planes will work the same way):
 3. `src/config/obstacles.ts`: `parkedBike: { sprite: 'obstacle.parked_bike', avoid: 'block', vehicle: 'bike', ... }`.
 4. Optional: a placeholder drawing in `src/assets/placeholders.ts` (otherwise a labelled box), then `npm run genesis`.
 
-### Rhythm: walls and rests
+### Rhythm: controls and rests
+In an intense phase a "control" comes every `forceMoveMin`..`forceMoveMax` seconds: a row the player must react to.
+Its kind is drawn in `controls` (code: `src/world/controls.ts` chooses, `src/world/track.ts` builds):
+- `wall`: every lane but one blocked → change lane (the open lane is never the one of the previous wall);
+- `jumpRow`: every lane has something to jump over (`jumpKinds`, or an enemy whose `avoid` is 'jump');
+- `slideRow`: every lane has something to slide under (`slideKinds`, or a drone);
+- `mixed`: one lane blocked, the others alternate jump and slide (the player picks his way).
+
 `src/config/pacing.ts`:
 ```ts
-forceMoveMax: 3,     // forced lane change at least every 3 s (was 4)
-forceMoveMin: 2,     // walls can come every 2 s (was 2.5)
-intenseTime: 20,     // 20 s of action before a rest (was 15)
-restTime: 3,         // 3 s of empty road (was 2)
-intenseFillBonus: 0, // no extra objects in normal rows (was 0.15)
-wallKinds: ['roadblock'], // walls without cars driving at you
-enabled: false,      // back to the course of steps 2 to 5
+forceMoveMin: 1.5, forceMoveMax: 1.5,                     // one control every 1.5 s
+controls: { wall: 3, jumpRow: 2, slideRow: 2, mixed: 3 }, // relative chances (0 = never)
+wallEvery: 3,          // a wall at least every 3 controls (0 = no rule)
+noRepeat: true,        // never twice the same control in a row
+jumpKinds: ['barrier', 'cone'],
+slideKinds: ['sign'],
+rowEnemyChance: 0.3,   // a lane of a jump/slide row can be an enemy with the same avoid (drone)
+intenseTime: 15,       // seconds of action before a rest
+restTime: 2,           // seconds of empty road
 ```
-A wall blocks every lane but one with 'block' obstacles, and its open lane is never the one of the previous wall: the player must move at least once between two walls. The open lane is always next to the previous free lane, so it can be reached. Unit tests check the timing (`tests/unit/views-vehicles-pacing.test.ts`).
+Examples:
+- More jumping: `controls: { wall: 2, jumpRow: 4, slideRow: 1, mixed: 2 }`.
+- Walls only (the course before): `controls: { wall: 1, jumpRow: 0, slideRow: 0, mixed: 0 }` and `forceMoveMin: 2.5`, `forceMoveMax: 4`.
+- Calmer: `forceMoveMin: 2`, `forceMoveMax: 3`.
+
+What goes into a wall (and into the blocked lane of a mixed row):
+```ts
+wallKinds: ['roadblock', 'van'],
+wallEnemyChance: 0.25,     // a blocked lane holds an enemy that blocks (agent, gunner, shield) instead
+wallOpenLaneChance: 0.35,  // the open lane of a wall holds something to jump over or slide under
+wallVehicleChance: 0.2,    // a blocked lane is a parked car (steal it from the next lane)
+wallVehicleKind: 'parked',
+```
+
+A driver cannot jump or slide: the stolen car drives through what is jumped over or slid under
+(`smashes: ['jump', 'slide']` in `src/config/vehicles.ts`; `[]` = they wreck it, but then jump and slide rows
+become impossible while driving).
+
+Plain walls every 2 s or less (all chances at 0 and `controls` = walls only) fill the whole intense phase
+(no jump, no enemy, no car to steal): unit tests then fail on purpose to warn you.
+Unit tests check the timing and the kinds of controls (`tests/unit/views-vehicles-pacing.test.ts`).
 
 ## Economy, shop, end of run, intro and tutorial (step 6)
 
@@ -210,9 +239,9 @@ A wall blocks every lane but one with 'block' obstacles, and its open lane is ne
 ### Change the coins on the road
 `src/config/pickups.ts`:
 ```ts
-coinTrailChance: 0.75,  // share of gaps with a trail of coins (1 = every gap)
+coinTrailChance: 0.35,  // share of gaps with a trail of coins (1 = every gap; was 0.75)
 coinSpacing: 1.6,       // distance between two coins
-maxCoinsPerTrail: 8,
+maxCoinsPerTrail: 5,    // was 8
 ```
 Coin value: `PICKUPS.coin.value: 1` (example: `2` = every coin worth two).
 
@@ -379,9 +408,10 @@ Example: `speedBonus: 8` = System players catch up faster; `hitCooldown: 5` = fe
 
 ### Make the bots easier or harder
 ```ts
-bots: { steerRange: 25, attacks: true, steal: true, dodgeSystem: 6, freezePerSecond: 0.12, freezeTime: 0.7 },
+bots: { steerRange: 25, attacks: true, steal: true, dodgeSystem: 6, freezePerSecond: 0.06, freezeTime: 0.7 },
 ```
-`freezePerSecond`: chance per second that a bot "freezes" (and makes mistakes): `0.05` = harder, `0.3` = easier.
+`freezePerSecond`: chance per second that a bot "freezes" (and makes mistakes): `0.02` = harder, `0.15` = easier.
+A control comes every 1.5 s (`src/config/pacing.ts`), so a freeze almost always costs a hit.
 `steal: false` = bots never steal cars.
 
 ### Keep the solo rules in a race (for a test)

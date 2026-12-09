@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LANES } from '../../src/config/lanes';
 import { obstacleDef } from '../../src/config/obstacles';
+import { enemyDef } from '../../src/config/enemies';
 import { TRACK } from '../../src/config/track';
 import { stepSimulation } from '../../src/core/simulation';
 import { createState, type GameState } from '../../src/core/state';
@@ -33,7 +34,9 @@ function collectRows(seed: number, distance: number) {
     prev = z;
     generateRow(track, pool, enemies, z);
     const lanes = new Set<number>();
-    for (const o of [...pool, ...enemies]) if (o.active) lanes.add(o.lane);
+    // Only what nothing gets past closes a lane (jump and slide obstacles can be passed, e.g. in a wall's open lane).
+    for (const o of pool) if (o.active && obstacleDef(o.kind).avoid === 'block') lanes.add(o.lane);
+    for (const e of enemies) if (e.active && enemyDef(e.kind).avoid === 'block') lanes.add(e.lane);
     rows.push({ z, t, lanes }); // an empty row still lets the player move one lane
   }
   return rows;

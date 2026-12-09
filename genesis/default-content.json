@@ -2513,7 +2513,11 @@
       "exitProtection": 1,
       "wreckPenalty": 0,
       "lowFuel": 0.25,
-      "shop": true
+      "shop": true,
+      "smashes": [
+        "jump",
+        "slide"
+      ]
     },
     "system": {
       "driveSprite": "vehicle.system_car",
@@ -2527,7 +2531,11 @@
       "exitProtection": 0,
       "wreckPenalty": 0,
       "lowFuel": 0,
-      "shop": false
+      "shop": false,
+      "smashes": [
+        "jump",
+        "slide"
+      ]
     }
   },
   "bonuses": {
@@ -2580,9 +2588,9 @@
   },
   "pickupSettings": {
     "poolSize": 64,
-    "coinTrailChance": 0.75,
+    "coinTrailChance": 0.45,
     "coinSpacing": 1.6,
-    "maxCoinsPerTrail": 8,
+    "maxCoinsPerTrail": 6,
     "coinMargin": 1.2,
     "bonusChance": 0.05,
     "collectDepth": 0.6,
@@ -3064,12 +3072,32 @@
     "enabled": true,
     "intenseTime": 15,
     "restTime": 2,
-    "forceMoveMin": 2.5,
-    "forceMoveMax": 4,
+    "forceMoveMin": 1.5,
+    "forceMoveMax": 1.5,
+    "controls": {
+      "wall": 3,
+      "jumpRow": 2,
+      "slideRow": 2,
+      "mixed": 3
+    },
+    "wallEvery": 3,
+    "noRepeat": true,
+    "jumpKinds": [
+      "barrier",
+      "cone"
+    ],
+    "slideKinds": [
+      "sign"
+    ],
+    "rowEnemyChance": 0.3,
     "wallKinds": [
       "roadblock",
       "van"
     ],
+    "wallVehicleChance": 0.2,
+    "wallVehicleKind": "parked",
+    "wallEnemyChance": 0.25,
+    "wallOpenLaneChance": 0.35,
     "intenseFillBonus": 0.15
   },
   "track": {
@@ -3280,7 +3308,7 @@
       "attacks": true,
       "steal": true,
       "dodgeSystem": 6,
-      "freezePerSecond": 0.12,
+      "freezePerSecond": 0.06,
       "freezeTime": 0.7
     },
     "botNames": [

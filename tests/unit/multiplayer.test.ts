@@ -51,7 +51,7 @@ describe('road of a race', () => {
     for (let i = 0; i < 60 * 90; i += 1) {
       s.pursuit.gauge = 0;
       stepSimulation(s, []);
-      for (const o of s.obstacles) if (o.active && obstacleDef(o.kind).approachSpeed === 0) (rows.get(o.z) ?? rows.set(o.z, new Set()).get(o.z)!).add(o.lane);
+      for (const o of s.obstacles) if (o.active && obstacleDef(o.kind).approachSpeed === 0 && obstacleDef(o.kind).avoid === 'block') (rows.get(o.z) ?? rows.set(o.z, new Set()).get(o.z)!).add(o.lane);
     }
     expect(s.track.walls).toBeGreaterThan(3);
     for (const lanes of rows.values()) for (let b = 0; b < 4; b += 1) expect([0, 1, 2].some((k) => !lanes.has(b * 3 + k))).toBe(true);
@@ -88,7 +88,7 @@ describe('race rules', () => {
     expect(s.car.active).toBe(true);
     idle(race, 60 * 20);
     expect(s.car.active).toBe(true); // 20 s later, still driving
-    Object.assign(s.obstacles[1]!, { active: true, kind: 'barrier', lane: 0, z: s.distance + 3, hit: false });
+    Object.assign(s.obstacles[1]!, { active: true, kind: 'roadblock', lane: 0, z: s.distance + 3, hit: false });
     idle(race, 60);
     expect([s.car.active, s.pursuit.hits, s.stats.wrecks]).toEqual([true, 1, 0]);
     useSoloLanes();

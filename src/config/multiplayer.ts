@@ -61,7 +61,7 @@ export const MULTIPLAYER = {
     /** A runner bot leaves its lane when a System car is behind it in that lane, this close (world units). */
     dodgeSystem: 6,
     /** Runner bots are not perfect: chance per second to freeze (no input) for freezeTime seconds. Higher = easier race. */
-    freezePerSecond: 0.12,
+    freezePerSecond: 0.06,
     freezeTime: 0.7,
   },
   /** Names of the bots (players 2 to 4). */

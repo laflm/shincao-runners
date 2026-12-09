@@ -2,11 +2,12 @@ import { maxFarDepth } from '../config/camera';
 import { ENEMIES, enemyDef, type EnemyKind } from '../config/enemies';
 import { LANES } from '../config/lanes';
 import { OBSTACLES, obstacleDef, type ObstacleKind } from '../config/obstacles';
-import { PACING } from '../config/pacing';
+import { PACING, type ControlKind } from '../config/pacing';
 import { TRACK } from '../config/track';
 import { nextRandom, type RngState } from '../core/rng';
 import { speedAt } from '../core/speed';
 import { fillGap, recyclePickups, type Pickup } from '../pickups/pickups';
+import { createControlHistory, pickControl, type ControlHistory } from './controls';
 import { freeCount, spawnEnemy, type Enemy } from './enemies';
 
 export interface Obstacle {
@@ -30,11 +31,15 @@ export interface TrackState extends RngState {
   rows: number;
   /** Pacing (src/config/pacing.ts): seconds of intense action left before the next rest. */
   intenseLeft: number;
-  /** Seconds from the current row to the deadline of the next wall (forced lane change). */
-  wallIn: number;
+  /** Seconds from the current row to the deadline of the next control (wall, jump row, slide row, mixed row). */
+  controlIn: number;
   /** Open lane of the last wall in each band (-1 = none yet): the next wall opens another lane. */
   lastWallLanes: number[];
+  /** Controls built so far (all kinds) and walls among them. */
+  controls: number;
   walls: number;
+  /** Kind of the last control and controls since the last wall (src/world/controls.ts). */
+  controlHistory: ControlHistory;
   rests: number;
   /** Separate random stream for coins and bonuses: they never change the obstacles. */
   loot: RngState;
@@ -53,7 +58,8 @@ export function createTrack(seed: number, enabled: boolean): TrackState {
   return {
     rng: (seed ^ 0x9e3779b9) >>> 0, enabled, nextZ: TRACK.safeStart, freeLane: LANES.start, rows: 0,
     freeLanes: Array.from({ length: bands }, (_, b) => b * LANES.band + start),
-    intenseLeft: PACING.intenseTime, wallIn: PACING.forceMoveMax, lastWallLanes: Array.from({ length: bands }, () => -1), walls: 0, rests: 0,
+    intenseLeft: PACING.intenseTime, controlIn: PACING.forceMoveMax, lastWallLanes: Array.from({ length: bands }, () => -1),
+    controls: 0, walls: 0, controlHistory: createControlHistory(), rests: 0,
     loot: { rng: (seed ^ 0x51ed270b) >>> 0 },
   };
 }
@@ -108,11 +114,31 @@ function spawn(pool: Obstacle[], kind: ObstacleKind, lane: number, z: number): v
   }
 }
 
-/** Weighted pick among the wall obstacles allowed at this distance. */
+/** Pick among the wall obstacles allowed at this distance (sometimes a parked car, see PACING.wallVehicleChance). */
 function pickWallKind(track: TrackState, z: number): ObstacleKind {
+  const car = PACING.wallVehicleKind;
+  if (PACING.wallVehicleChance > 0 && z >= OBSTACLES[car].minDistance && nextRandom(track) < PACING.wallVehicleChance) return car;
   const allowed = PACING.wallKinds.filter((k) => z >= OBSTACLES[k].minDistance);
   const list = allowed.length > 0 ? allowed : PACING.wallKinds.slice(0, 1);
   return list[Math.floor(nextRandom(track) * list.length)] ?? list[0]!;
+}
+
+/** Wall: an enemy that blocks (avoid 'block') for a blocked lane, or null for a road block (PACING.wallEnemyChance). */
+function pickWallEnemy(track: TrackState, z: number): EnemyKind | null {
+  if (PACING.wallEnemyChance <= 0 || nextRandom(track) >= PACING.wallEnemyChance) return null;
+  const kind = pickEnemy(track, z);
+  return kind && ENEMIES[kind].avoid === 'block' ? kind : null;
+}
+
+/** Wall: something to jump over or slide under in the open lane, or null (PACING.wallOpenLaneChance). */
+function pickOpenLaneThing(track: TrackState, z: number): { kind: ObstacleKind | EnemyKind; enemy: boolean } | null {
+  if (PACING.wallOpenLaneChance <= 0 || nextRandom(track) >= PACING.wallOpenLaneChance) return null;
+  if (nextRandom(track) < mix(TRACK.enemyStart, TRACK.enemyEnd, difficultyAt(z))) {
+    const enemy = pickEnemy(track, z);
+    if (enemy && ENEMIES[enemy].avoid !== 'block') return { kind: enemy, enemy: true };
+  }
+  const kind = pickKind(track, z);
+  return OBSTACLES[kind].avoid !== 'block' && OBSTACLES[kind].approachSpeed === 0 ? { kind, enemy: false } : null;
 }
 
 /** Puts an obstacle or an enemy in a lane. Moving things spawn further so they arrive with the row. */
@@ -141,13 +167,79 @@ function wallLane(track: TrackState, band: number): number {
   return options[Math.floor(nextRandom(track) * options.length)] ?? free;
 }
 
+/** Ends of a band: first lane and the lane after the last one. */
+const bandLanes = (band: number): [number, number] => [band * LANES.band, Math.min(LANES.count, (band + 1) * LANES.band)];
+
+/** Something nothing gets past, for a wall or the blocked lane of a mixed row: road block, van, parked car or enemy. */
+function placeBlocker(track: TrackState, pool: Obstacle[], enemies: Enemy[], lane: number, z: number, distance: number): number {
+  const enemy = pickWallEnemy(track, z);
+  return enemy ? place(pool, enemies, enemy, true, lane, z, distance) : place(pool, enemies, pickWallKind(track, z), false, lane, z, distance);
+}
+
+/** Something to jump over or slide under: an obstacle of PACING.jumpKinds / slideKinds, sometimes an enemy with that `avoid`. */
+function placePassable(track: TrackState, pool: Obstacle[], enemies: Enemy[], avoid: 'jump' | 'slide', lane: number, z: number, distance: number): number {
+  if (PACING.rowEnemyChance > 0 && nextRandom(track) < PACING.rowEnemyChance) {
+    const options = ENEMY_KINDS.filter((k) => ENEMIES[k].avoid === avoid && z >= ENEMIES[k].minDistance);
+    if (options.length > 0) return place(pool, enemies, options[Math.floor(nextRandom(track) * options.length)]!, true, lane, z, distance);
+  }
+  const list = avoid === 'jump' ? PACING.jumpKinds : PACING.slideKinds;
+  const allowed = list.filter((k) => OBSTACLES[k].avoid === avoid && z >= OBSTACLES[k].minDistance);
+  const fallback = KINDS.find((k) => OBSTACLES[k].avoid === avoid && OBSTACLES[k].approachSpeed === 0) ?? KINDS[0]!;
+  const kind = allowed.length > 0 ? allowed[Math.floor(nextRandom(track) * allowed.length)]! : fallback;
+  return place(pool, enemies, kind, false, lane, z, distance);
+}
+
+/**
+ * Builds one control in a band and returns the row length.
+ * - wall: every lane but one blocked (the open lane differs from the previous wall's);
+ * - jumpRow / slideRow: every lane has something to jump over / slide under;
+ * - mixed: one lane blocked, the others alternate jump and slide, in a random order.
+ */
+function buildControl(track: TrackState, pool: Obstacle[], enemies: Enemy[], control: ControlKind, band: number, z: number, distance: number): number {
+  const [first, end] = bandLanes(band);
+  let length = 0;
+  if (control === 'wall') {
+    const open = wallLane(track, band);
+    track.freeLanes[band] = open;
+    track.lastWallLanes[band] = open;
+    for (let lane = first; lane < end; lane += 1) {
+      if (lane === open) {
+        const passable = pickOpenLaneThing(track, z);
+        if (passable) length = Math.max(length, place(pool, enemies, passable.kind, passable.enemy, lane, z, distance));
+      } else {
+        length = Math.max(length, placeBlocker(track, pool, enemies, lane, z, distance));
+      }
+    }
+    return length;
+  }
+  if (control === 'jumpRow' || control === 'slideRow') {
+    const avoid = control === 'jumpRow' ? 'jump' : 'slide';
+    for (let lane = first; lane < end; lane += 1) length = Math.max(length, placePassable(track, pool, enemies, avoid, lane, z, distance));
+    return length;
+  }
+  // Mixed: one blocked lane, then jump / slide alternately (the starting action is random).
+  const blocked = first + Math.floor(nextRandom(track) * (end - first));
+  let jump = nextRandom(track) < 0.5;
+  for (let lane = first; lane < end; lane += 1) {
+    if (lane === blocked) {
+      length = Math.max(length, placeBlocker(track, pool, enemies, lane, z, distance));
+      continue;
+    }
+    length = Math.max(length, placePassable(track, pool, enemies, jump ? 'jump' : 'slide', lane, z, distance));
+    jump = !jump;
+  }
+  // The free lane (coins, next normal row) must stay passable: move it next to the blocked lane if needed.
+  if (track.freeLanes[band] === blocked) track.freeLanes[band] = blocked + 1 < end ? blocked + 1 : blocked - 1;
+  return length;
+}
+
 /** Longest row length, used to know when the next row would come (seconds). */
 const MAX_ROW_LENGTH = Math.max(...KINDS.map((k) => OBSTACLES[k].length), ...ENEMY_KINDS.map((k) => ENEMIES[k].length));
 
 /**
  * One row, band by band (solo: one band of 3 lanes; a race: one band per player).
  * Normal row: every lane except the band's free lane may get an obstacle.
- * Wall (pacing): every lane of each band except one is blocked, so the player has to change lane.
+ * Control (pacing, src/world/controls.ts): a row the player must react to (wall, jump row, slide row, mixed row).
  */
 export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number, pickups: Pickup[] | null = null): boolean {
   if (freeCount(pool) < LANES.count - 1 || freeCount(enemies) < LANES.count - 1) return false; // wait for recycling
@@ -156,21 +248,14 @@ export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[
   const d = difficultyAt(z);
   const speed = speedAt(z);
   const gap = mix(TRACK.rowGapStart, TRACK.rowGapEnd, d);
-  // A wall when the next row would come after the wall deadline.
-  const wall = PACING.enabled && track.wallIn < gap + MAX_ROW_LENGTH / speed;
+  // A control when the next row would come after the control deadline.
+  const control: ControlKind | null = PACING.enabled && track.controlIn < gap + MAX_ROW_LENGTH / speed ? pickControl(track, track.controlHistory) : null;
   let rowLength = 0;
-  if (wall) {
-    for (let b = 0; b < bands; b += 1) {
-      const first = b * LANES.band;
-      const open = wallLane(track, b);
-      track.freeLanes[b] = open;
-      track.lastWallLanes[b] = open;
-      for (let lane = first; lane < Math.min(LANES.count, first + LANES.band); lane += 1) {
-        if (lane !== open) rowLength = Math.max(rowLength, place(pool, enemies, pickWallKind(track, z), false, lane, z, distance));
-      }
-    }
-    track.wallIn = PACING.forceMoveMin + nextRandom(track) * (PACING.forceMoveMax - PACING.forceMoveMin);
-    track.walls += 1;
+  if (control) {
+    for (let b = 0; b < bands; b += 1) rowLength = Math.max(rowLength, buildControl(track, pool, enemies, control, b, z, distance));
+    track.controlIn = PACING.forceMoveMin + nextRandom(track) * (PACING.forceMoveMax - PACING.forceMoveMin);
+    track.controls += 1;
+    if (control === 'wall') track.walls += 1;
   } else {
     const fill = Math.min(1, mix(TRACK.fillStart, TRACK.fillEnd, d) + (PACING.enabled ? PACING.intenseFillBonus : 0));
     for (let b = 0; b < bands; b += 1) {
@@ -192,13 +277,13 @@ export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[
   // The gap is measured in time so that it stays fair at any speed.
   let next = z + rowLength + speed * gap;
   const elapsed = (next - z) / speed;
-  track.wallIn -= elapsed;
+  track.controlIn -= elapsed;
   track.intenseLeft -= elapsed;
   if (PACING.enabled && track.intenseLeft <= 0) {
-    // Rest: an empty stretch, then a new intense phase that starts with a full wall delay.
+    // Rest: an empty stretch, then a new intense phase that starts with a full control delay.
     next += speed * PACING.restTime;
     track.intenseLeft = PACING.intenseTime;
-    track.wallIn = PACING.forceMoveMax;
+    track.controlIn = PACING.forceMoveMax;
     track.rests += 1;
   }
   // Coins and bonuses go in the free lane of the empty stretch up to the next row.

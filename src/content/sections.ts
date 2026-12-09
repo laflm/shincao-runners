@@ -69,7 +69,7 @@ export const CONTENT_SECTIONS: Record<string, ContentSection> = {
   playerHitbox: { target: PLAYER_HITBOX, kind: 'settings', file: 'src/config/player.ts', note: 'Player collision box.' },
   pursuit: { target: PURSUIT, kind: 'settings', file: 'src/config/pursuit.ts', note: 'System gauge: thresholds, penalties, decay.' },
   sideCollisions: { target: SIDE_COLLISIONS, kind: 'settings', file: 'src/config/side-collisions.ts', note: 'Edge and side hits.' },
-  pacing: { target: PACING, kind: 'settings', file: 'src/config/pacing.ts', note: 'Walls (move at least every N s) and rests.' },
+  pacing: { target: PACING, kind: 'settings', file: 'src/config/pacing.ts', note: 'Controls every N s in intense phases (wall, jump row, slide row, mixed row), what goes in them, and rests.' },
   track: { target: TRACK, kind: 'settings', file: 'src/config/track.ts', note: 'Course generation.' },
   cameraViews: { target: CAMERA_VIEWS, kind: 'fixed', file: 'src/config/camera.ts', note: 'Main (run) and wide (driving) views.' },
   camera: { target: CAMERA, kind: 'settings', file: 'src/config/camera.ts', note: 'Virtual size, view per situation, transition.' },

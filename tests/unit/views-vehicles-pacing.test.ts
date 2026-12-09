@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CAMERA } from '../../src/config/camera';
 import { LANES } from '../../src/config/lanes';
+import { enemyDef } from '../../src/config/enemies';
 import { obstacleDef, type ObstacleKind } from '../../src/config/obstacles';
-import { PACING } from '../../src/config/pacing';
+import { PACING, type ControlKind } from '../../src/config/pacing';
 import { PURSUIT } from '../../src/config/pursuit';
 import { SIDE_COLLISIONS } from '../../src/config/side-collisions';
 import { SIMULATION } from '../../src/config/simulation';
@@ -118,15 +119,27 @@ describe('stolen cars', () => {
     expect(s.car.active).toBe(false);
     expect(s.pursuit.hits).toBe(1);
   });
-  it('touching anything while driving wrecks the car without a pursuit hit', () => {
+  it('touching something that blocks while driving wrecks the car without a pursuit hit', () => {
     const s = road();
     put(s, 'parked', 0, -0.6);
     run(s, 0.2, ['left']);
-    Object.assign(s.obstacles[1]!, { active: true, kind: 'barrier', lane: 0, z: s.distance + 6, hit: false });
+    Object.assign(s.obstacles[1]!, { active: true, kind: 'roadblock', lane: 0, z: s.distance + 6, hit: false });
     run(s, 1);
     expect(s.car.active).toBe(false);
     expect(s.stats.wrecks).toBe(1);
     expect(s.pursuit.hits).toBe(0);
+  });
+  it('the car drives through what is jumped over or slid under (VEHICLES.car.smashes)', () => {
+    const s = road();
+    put(s, 'parked', 0, -0.6);
+    run(s, 0.2, ['left']);
+    Object.assign(s.obstacles[1]!, { active: true, kind: 'barrier', lane: 0, z: s.distance + 6, hit: false });
+    Object.assign(s.obstacles[2]!, { active: true, kind: 'sign', lane: 0, z: s.distance + 14, hit: false });
+    run(s, 1.5);
+    const smash = VEHICLES.car.smashes as string[];
+    if (smash.includes('jump') && smash.includes('slide')) {
+      expect([s.car.active, s.stats.smashed, s.stats.wrecks, s.pursuit.hits]).toEqual([true, 2, 0, 0]);
+    }
   });
   it('vehicle levels give more fuel and more boost (shop from step 6)', () => {
     const one = vehicleStats('car', 1);
@@ -153,12 +166,12 @@ describe('stolen cars', () => {
 });
 
 describe('pacing', () => {
-  /** Generates rows one by one and returns them with their time. */
+  /** Generates rows one by one and returns them with their time, their control kind and what is in each lane. */
   function rows(seed: number, count: number) {
     const track = createTrack(seed, true);
     const pool = createObstaclePool();
     const enemies = createEnemyPool();
-    const out: { z: number; t: number; wall: boolean; rest: boolean; lanes: Map<number, ObstacleKind> }[] = [];
+    const out: { z: number; t: number; control: ControlKind | null; wall: boolean; rest: boolean; lanes: Map<number, string>; avoid: Map<number, string> }[] = [];
     let t = 0;
     let prevZ = track.nextZ;
     for (let i = 0; i < count; i += 1) {
@@ -167,38 +180,96 @@ describe('pacing', () => {
       const z = track.nextZ;
       t += (z - prevZ) / speedAt(prevZ);
       prevZ = z;
+      const controls = track.controls;
       const walls = track.walls;
       const rests = track.rests;
       generateRow(track, pool, enemies, z);
-      const lanes = new Map<number, ObstacleKind>();
-      for (const o of pool) if (o.active) lanes.set(o.lane, o.kind);
-      out.push({ z, t, wall: track.walls > walls, rest: track.rests > rests, lanes });
+      // Lanes blocked by something nothing gets past (a 'block' obstacle or a 'block' enemy).
+      const lanes = new Map<number, string>();
+      for (const o of pool) if (o.active && obstacleDef(o.kind).avoid === 'block') lanes.set(o.lane, o.kind);
+      for (const e of enemies) if (e.active && enemyDef(e.kind).avoid === 'block') lanes.set(e.lane, e.kind);
+      // How each occupied lane is passed: 'jump', 'slide' or 'block'.
+      const avoid = new Map<number, string>();
+      for (const o of pool) if (o.active) avoid.set(o.lane, obstacleDef(o.kind).avoid);
+      for (const e of enemies) if (e.active) avoid.set(e.lane, enemyDef(e.kind).avoid);
+      const control = track.controls > controls ? track.controlHistory.last : null;
+      out.push({ z, t, control, wall: track.walls > walls, rest: track.rests > rests, lanes, avoid });
     }
     return out;
   }
-  it(`forces a lane change at least every ${PACING.forceMoveMax} s during intense phases`, () => {
+  it(`asks for a reaction every ${PACING.forceMoveMax} s in intense phases, and a lane change at least every ${PACING.wallEvery} controls`, () => {
     if (!PACING.enabled) return; // pacing turned off in src/config/pacing.ts
     for (const seed of [1, 2, 3, 77]) {
       const list = rows(seed, 600);
       let previous: (typeof list)[number] | null = null;
+      let previousWall: (typeof list)[number] | null = null;
+      let sinceWall = 0;
       let walls = 0;
       for (const row of list) {
-        if (!row.wall) continue;
-        walls += 1;
-        // Every lane but one is blocked by an obstacle nothing gets past.
-        expect(row.lanes.size).toBe(LANES.count - 1);
-        for (const kind of row.lanes.values()) expect(obstacleDef(kind).avoid).toBe('block');
-        const open = [...Array(LANES.count).keys()].find((l) => !row.lanes.has(l))!;
+        if (!row.control) continue;
         if (previous) {
-          const previousOpen = [...Array(LANES.count).keys()].find((l) => !previous!.lanes.has(l))!;
-          expect(open === previousOpen).toBe(false);
           const restBetween = list.some((r) => r.rest && r.t >= previous!.t && r.t < row.t);
           if (!restBetween) expect(row.t - previous.t).toBeLessThanOrEqual(PACING.forceMoveMax + 1e-6);
         }
         previous = row;
+        if (!row.wall) {
+          sinceWall += 1;
+          if (PACING.wallEvery > 0 && PACING.controls.wall > 0) expect(sinceWall).toBeLessThan(PACING.wallEvery);
+          continue;
+        }
+        sinceWall = 0;
+        walls += 1;
+        // Every lane but one is blocked by something nothing gets past, and the open lane changes.
+        expect(row.lanes.size).toBe(LANES.count - 1);
+        const open = [...Array(LANES.count).keys()].find((l) => !row.lanes.has(l))!;
+        if (previousWall) {
+          const previousOpen = [...Array(LANES.count).keys()].find((l) => !previousWall!.lanes.has(l))!;
+          expect(open === previousOpen).toBe(false);
+        }
+        previousWall = row;
       }
-      expect(walls).toBeGreaterThan(50);
+      if (PACING.controls.wall > 0) expect(walls).toBeGreaterThan(20);
     }
+  });
+  it('varies the controls: walls, rows to jump, rows to slide, mixed rows (never twice the same in a row)', () => {
+    if (!PACING.enabled) return;
+    const seen = new Set<string>();
+    let last: ControlKind | null = null;
+    for (const row of rows(8, 800)) {
+      if (!row.control) continue;
+      seen.add(row.control);
+      if (PACING.noRepeat && row.control !== 'wall' && last !== null) expect(row.control === last).toBe(false);
+      last = row.control;
+      const actions = [...Array(LANES.count).keys()].map((l) => row.avoid.get(l) ?? 'none');
+      if (row.control === 'jumpRow') expect(actions.every((a) => a === 'jump')).toBe(true);
+      if (row.control === 'slideRow') expect(actions.every((a) => a === 'slide')).toBe(true);
+      if (row.control === 'mixed') {
+        expect(actions.filter((a) => a === 'block').length).toBe(1);
+        expect(actions.includes('jump') && actions.includes('slide')).toBe(true);
+      }
+    }
+    for (const kind of Object.keys(PACING.controls) as ControlKind[]) if (PACING.controls[kind] > 0) expect(seen.has(kind)).toBe(true);
+  });
+  it('walls stay varied: blocking enemies, parked cars, and things to jump or slide in the open lane', () => {
+    if (!PACING.enabled) return;
+    const track = createTrack(4, true);
+    const pool = createObstaclePool();
+    const enemies = createEnemyPool();
+    let enemyBlocks = 0, cars = 0, openThings = 0;
+    for (let i = 0; i < 800; i += 1) {
+      for (const o of pool) o.active = false;
+      for (const e of enemies) e.active = false;
+      const walls = track.walls;
+      generateRow(track, pool, enemies, track.nextZ);
+      if (track.walls === walls) continue;
+      for (const e of enemies) if (e.active && enemyDef(e.kind).avoid === 'block') enemyBlocks += 1;
+      for (const o of pool) if (o.active && o.kind === PACING.wallVehicleKind) cars += 1;
+      for (const o of pool) if (o.active && obstacleDef(o.kind).avoid !== 'block') openThings += 1;
+      for (const e of enemies) if (e.active && enemyDef(e.kind).avoid !== 'block') openThings += 1;
+    }
+    if (PACING.wallEnemyChance > 0) expect(enemyBlocks).toBeGreaterThan(0);
+    if (PACING.wallVehicleChance > 0) expect(cars).toBeGreaterThan(0);
+    if (PACING.wallOpenLaneChance > 0) expect(openThings).toBeGreaterThan(0);
   });
   it(`leaves at least ${PACING.restTime} s of empty road after every ${PACING.intenseTime} s of action`, () => {
     if (!PACING.enabled) return; // pacing turned off in src/config/pacing.ts

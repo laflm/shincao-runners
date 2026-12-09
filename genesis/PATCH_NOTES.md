@@ -109,3 +109,20 @@ Copy the exported files into `public/assets/pack/` of the game repository, then 
 - New content section `multiplayer` (players, lanes per player, contacts, System players, rewards, bots, colours `#rrggbb`).
 - Scenery: `buildingOffset` is replaced by `buildingGap` (distance from the road EDGE: the road gets wider in a race).
 - GENESIS Engine should: accept the `rival` category; preview `rival.runner` with a coloured ring for each of `multiplayer.colors`.
+
+## Faster walls and fewer coins (adapter still version 3, fields only added)
+- `pacing.forceMoveMin` and `pacing.forceMoveMax` are now 1.5: a wall every 1.5 s in intense phases.
+- New `pacing` fields: `wallEnemyChance`, `wallOpenLaneChance`, `wallVehicleChance` (numbers 0..1) and `wallVehicleKind` (enum `obstacleKinds`). `pacing.wallKinds.*` is now checked against `obstacleKinds` too.
+- Fewer coins: `pickupSettings.coinTrailChance` 0.45 (was 0.75), `pickupSettings.maxCoinsPerTrail` 6 (was 8).
+- No sprite change.
+
+## Varied controls in intense phases (adapter still version 3, fields only added)
+- A control (every `pacing.forceMoveMin`..`forceMoveMax` s, now 1.5) is no longer always a wall. New `pacing` fields:
+  - `controls`: object of 4 numbers `wall`, `jumpRow`, `slideRow`, `mixed` (relative chances, 0 = never);
+  - `wallEvery` (number: a wall at least every N controls, 0 = no rule), `noRepeat` (boolean);
+  - `jumpKinds`, `slideKinds` (lists, enum `obstacleKinds`), `rowEnemyChance` (number 0..1).
+- `pacing.wallVehicleChance` is now 0.2 (was 0.12): parked cars also appear in the blocked lane of mixed rows.
+- New vehicle field `smashes` (list, enum `smashable`: 'jump', 'slide'): what a vehicle drives through without a hit.
+- `multiplayer.bots.freezePerSecond` is now 0.06 (was 0.12): controls come twice as often.
+- GENESIS Engine should: show `controls` as 4 sliders, and offer `jumpKinds` / `slideKinds` as multi-selects of obstacles.
+- No sprite change.

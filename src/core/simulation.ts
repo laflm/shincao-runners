@@ -10,6 +10,7 @@ import { applyPlayerAction, startBump, updatePlayer } from '../entities/player';
 import { bounceBack, isSideContact } from '../entities/side-collision';
 import type { MoveAction } from '../input/actions';
 import { startDriving, stopDriving, updateVehicle } from '../vehicles/drive';
+import { vehicleDef } from '../config/vehicles';
 import { updateEnemies } from '../world/enemies';
 import { moveObstacles, updateTrack } from '../world/track';
 import { consumeShield, updateBonuses } from '../pickups/bonuses';
@@ -54,6 +55,11 @@ function sideHit(state: GameState, source: string): void {
   state.stats.sideHits += 1;
 }
 
+/** True when the vehicle being driven goes through things passed this way (VEHICLES.*.smashes). */
+function smashes(state: GameState, avoid: string): boolean {
+  return (vehicleDef(state.car.id).smashes as string[]).includes(avoid);
+}
+
 /** Checks what the player touches. Each mistake brings the agents closer. */
 function resolveHits(state: GameState): void {
   const { player, distance, pursuit } = state;
@@ -62,7 +68,10 @@ function resolveHits(state: GameState): void {
   if (obstacle) {
     const def = obstacleDef(obstacle.kind);
     const side = isSideContact(player, obstacle.lane);
-    if (state.car.active) {
+    if (state.car.active && smashes(state, def.avoid)) {
+      obstacle.active = false; // driven through
+      state.stats.smashed += 1;
+    } else if (state.car.active) {
       obstacle.hit = true;
       crash(state, def.penalty, def.sprite);
     } else if (def.vehicle && side) {
@@ -79,7 +88,10 @@ function resolveHits(state: GameState): void {
   const enemy = findEnemyHit(player, state.enemies, distance);
   if (enemy) {
     const def = enemyDef(enemy.kind);
-    if (state.car.active) {
+    if (state.car.active && smashes(state, def.avoid)) {
+      enemy.active = false; // driven through (e.g. a drone)
+      state.stats.smashed += 1;
+    } else if (state.car.active) {
       enemy.hit = true;
       crash(state, def.contactPenalty, def.sprite);
     } else if (isSideContact(player, enemy.lane)) {

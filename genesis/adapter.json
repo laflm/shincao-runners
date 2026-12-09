@@ -126,6 +126,13 @@
               },
               "shop": {
                 "type": "boolean"
+              },
+              "smashes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": "smashable"
+                }
               }
             }
           },
@@ -900,7 +907,7 @@
       "pacing": {
         "kind": "settings",
         "file": "src/config/pacing.ts",
-        "note": "Walls (move at least every N s) and rests.",
+        "note": "Controls every N s in intense phases (wall, jump row, slide row, mixed row), what goes in them, and rests.",
         "schema": {
           "type": "object",
           "fields": {
@@ -919,11 +926,65 @@
             "forceMoveMax": {
               "type": "number"
             },
+            "controls": {
+              "type": "object",
+              "fields": {
+                "wall": {
+                  "type": "number"
+                },
+                "jumpRow": {
+                  "type": "number"
+                },
+                "slideRow": {
+                  "type": "number"
+                },
+                "mixed": {
+                  "type": "number"
+                }
+              }
+            },
+            "wallEvery": {
+              "type": "number"
+            },
+            "noRepeat": {
+              "type": "boolean"
+            },
+            "jumpKinds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": "obstacleKinds"
+              }
+            },
+            "slideKinds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": "obstacleKinds"
+              }
+            },
+            "rowEnemyChance": {
+              "type": "number"
+            },
             "wallKinds": {
               "type": "array",
               "items": {
-                "type": "string"
+                "type": "string",
+                "enum": "obstacleKinds"
               }
+            },
+            "wallVehicleChance": {
+              "type": "number"
+            },
+            "wallVehicleKind": {
+              "type": "string",
+              "enum": "obstacleKinds"
+            },
+            "wallEnemyChance": {
+              "type": "number"
+            },
+            "wallOpenLaneChance": {
+              "type": "number"
             },
             "intenseFillBonus": {
               "type": "number"
@@ -1732,6 +1793,10 @@
       "vehicleIds": [
         "car",
         "system"
+      ],
+      "smashable": [
+        "jump",
+        "slide"
       ],
       "rarities": [
         "common",

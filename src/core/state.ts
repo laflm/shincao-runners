@@ -41,6 +41,8 @@ export interface RunStats {
   attacks: number;
   defeated: number;
   destroyed: number;
+  /** Things a vehicle drove through (VEHICLES.*.smashes). */
+  smashed: number;
   /** Vehicles stolen, vehicles wrecked, edge bumps, side hits. */
   steals: number;
   wrecks: number;
@@ -100,7 +102,7 @@ export function createState(seed: number, options: StateOptions = {}): GameState
     shots: createShotPool(), car: createVehicleState(options.vehicleLevels),
     pickups: createPickupPool(bands), bonuses: createBonuses(), grace: 0, tutorial: tutorial ? createTutorial() : null, revives: 0,
     rules: { paceByTime: false, keepVehicle: false, ...options.rules }, pace: 0,
-    stats: { attacks: 0, defeated: 0, destroyed: 0, steals: 0, wrecks: 0, bumps: 0, sideHits: 0, coins: 0, bonuses: 0 },
+    stats: { attacks: 0, defeated: 0, destroyed: 0, smashed: 0, steals: 0, wrecks: 0, bumps: 0, sideHits: 0, coins: 0, bonuses: 0 },
     over: false, endCause: null,
   };
   updateTrack(state.track, state.obstacles, state.enemies, 0, state.pickups);

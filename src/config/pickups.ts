@@ -51,10 +51,10 @@ export const PICKUP_SETTINGS = {
   /** Pickups alive at the same time (object pool). */
   poolSize: 64,
   /** Chance that the gap after a row gets a trail of coins in its free lane. */
-  coinTrailChance: 0.75,
+  coinTrailChance: 0.45,
   /** Distance between two coins of a trail (world units) and most coins in one trail. */
   coinSpacing: 1.6,
-  maxCoinsPerTrail: 8,
+  maxCoinsPerTrail: 6,
   /** Coins keep this far from the rows before and after them (world units). */
   coinMargin: 1.2,
   /** Chance that a row's gap gets a bonus instead of coins. */
