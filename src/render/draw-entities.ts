@@ -7,10 +7,11 @@ import type { GameState } from '../core/state';
 import { laneToWorld, type Viewport } from '../world/projection';
 import { animationFrame, drawBillboard, drawShadow } from './billboard';
 import { drawShot } from './draw-attacks';
+import { drawPickup } from './draw-pickups';
 import type { DrawList } from './draw-list';
 
 /** One thing to draw this frame. The array is reused: no allocation during a run. */
-interface Item { type: 0 | 1 | 2 | 3; index: number; rel: number }
+interface Item { type: 0 | 1 | 2 | 3 | 4; index: number; rel: number }
 const items: Item[] = [];
 let count = 0;
 const farToNear = (a: Item, b: Item): number => b.rel - a.rel;
@@ -52,6 +53,8 @@ function drawItem(list: DrawList, view: Viewport, store: AssetStore, state: Game
     drawBillboard(list, view, store, d.sprite, animationFrame(d.sprite, animation, time + e.lane * 0.2), x, y + sink, z, (e.defeated ? 0.25 : e.hit ? 0.35 : 1) * fade);
   } else if (item.type === 3) {
     drawShot(list, view, store, state, item.index, z);
+  } else if (item.type === 4) {
+    drawPickup(list, view, store, state, item.index, z, fade);
   } else {
     const b = state.bullets[item.index]!;
     drawBillboard(list, view, store, BULLET.sprite, animationFrame(BULLET.sprite, 'fly', time),
@@ -67,6 +70,7 @@ export function drawEntities(list: DrawList, view: Viewport, store: AssetStore, 
   state.enemies.forEach((e, i) => { if (e.active && visible(e.z - state.distance)) add(1, i, e.z - state.distance); });
   state.bullets.forEach((b, i) => { if (b.active && visible(b.z - state.distance)) add(2, i, b.z - state.distance); });
   state.shots.forEach((s, i) => { if (s.active && visible(s.z - state.distance)) add(3, i, s.z - state.distance); });
+  state.pickups.forEach((p, i) => { if (p.active && visible(p.z - state.distance)) add(4, i, p.z - state.distance); });
   // Unused entries sink to the end of the sort.
   for (let i = count; i < items.length; i += 1) items[i]!.rel = -1e9;
   items.sort(farToNear);

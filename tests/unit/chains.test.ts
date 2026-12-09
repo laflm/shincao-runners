@@ -14,6 +14,7 @@ import { createState, type GameState, type StateOptions } from '../../src/core/s
 import { autopilot } from '../../src/dev/autopilot';
 import type { MoveAction } from '../../src/input/actions';
 import { LOCALES } from '../../src/i18n';
+import { ECONOMY } from '../../src/config/economy';
 import { defaultProfile, parseProfile, upgradeChain } from '../../src/profile/local-profile';
 import { spawnEnemy } from '../../src/world/enemies';
 
@@ -64,9 +65,15 @@ describe('chain table and upgrades', () => {
   });
   it('a broken or partial save falls back to safe values', () => {
     expect(parseProfile('not json').equipped).toBe('spark');
-    const p = parseProfile(JSON.stringify({ coins: 12, equipped: 'phantom', levels: { breaker: 3, spark: -2 } }));
+    // Current format: an owned chain can stay equipped; bad levels fall back to 1.
+    const p = parseProfile(JSON.stringify({ version: 2, coins: 12, equipped: 'phantom', owned: { chains: ['phantom'] }, levels: { breaker: 3, spark: -2 } }));
     expect([p.coins, p.equipped, p.levels.breaker, p.levels.spark]).toEqual([12, 'phantom', 3, 1]);
-    expect(parseProfile(JSON.stringify({ equipped: 'unknown' })).equipped).toBe('spark');
+    // A chain that is not owned cannot stay equipped.
+    expect(parseProfile(JSON.stringify({ version: 2, equipped: 'breaker' })).equipped).toBe('spark');
+    expect(parseProfile(JSON.stringify({ version: 2, equipped: 'unknown' })).equipped).toBe('spark');
+    // Saves from before step 6 used test coins: money, levels and purchases start over.
+    const old = parseProfile(JSON.stringify({ coins: 4200, equipped: 'phantom', levels: { breaker: 3 } }));
+    expect([old.coins, old.equipped, old.levels.breaker, old.owned.chains]).toEqual([ECONOMY.startCoins, 'spark', 1, ['spark']]);
   });
   it('every chain has its pictures, its name in 5 languages and a registered attack', () => {
     for (const id of CHAIN_IDS) {

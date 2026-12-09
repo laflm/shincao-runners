@@ -69,3 +69,13 @@ Copy the exported files into `public/assets/pack/` of the game repository, then 
 - The game now has two camera views (low run view, wide drive view). Sprites do not change with the view: draw them as before (anchor at the feet, `worldSize` in metres). In the run view the character is about a third of the screen height, so character pieces are seen big: details at 96×160 are worth it.
 - GENESIS Engine should: accept the `vehicle` category as its own group, and preview `vehicle.car` with its `drive` animation.
 
+
+## Step 6: coins, bonuses, revive item (adapter still version 2, fields only added)
+- 53 sprites now (was 47). New:
+  - `pickup.coin` (48×48, 4 frames, animation `spin`): coin turning on itself (face, three-quarter, edge, three-quarter). Anchor at its centre. New category `pickup`.
+  - `pickup.magnet`, `pickup.shield`, `pickup.doubler` (64×64, 2 frames, animation `glow`): bonuses floating above the road. The same pictures are shown in the HUD next to the bonus timer.
+  - `fx.shield` (96×160, 2 frames, animation `pulse`): bubble over the player while the shield is on (transparent centre, same anchor as the character).
+  - `icon.revive` (64×64): the special "second chance" item (shop, inventory, "Continue?" screen).
+- New entity sections: `entities.pickups.<id>` = `{ sprite, bonus }`, `entities.bonuses.<id>` = `{ icon, duration }`, `entities.specialItems.<id>` = `{ icon }`, `entities.effects` = `{ dash, shield }`.
+- Outfit pieces are now SOLD in the shop (price in `src/config/character.ts`). The shop shows each piece zoomed on its visible pixels (frame 11, facing the camera): draw frame 11 of every outfit with care.
+- GENESIS Engine should: accept the `pickup` category as its own group and preview `pickup.coin` with its `spin` animation.

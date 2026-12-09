@@ -8,6 +8,7 @@ import { drawDashAura } from './draw-attacks';
 import { drawBackground } from './draw-background';
 import { drawEntities } from './draw-entities';
 import type { DrawList } from './draw-list';
+import { drawShieldAura } from './draw-pickups';
 import { drawPlayer } from './draw-player';
 import { drawPursuers } from './draw-pursuers';
 import { drawWorld } from './draw-world';
@@ -36,6 +37,7 @@ export function buildScene(list: DrawList, view: Viewport, state: GameState, bui
   drawEntities(list, view, store, state, false);
   drawPlayer(list, view, store, state);
   drawDashAura(list, view, store, state);
+  drawShieldAura(list, view, store, state);
   drawEntities(list, view, store, state, true);
   drawPursuers(list, view, store, state);
 }

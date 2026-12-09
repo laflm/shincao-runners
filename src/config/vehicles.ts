@@ -16,8 +16,10 @@ export interface VehicleDef {
   /** Speed added while driving (units/s) at level 1, and added per level. */
   speedBoost: number;
   boostPerLevel: number;
-  /** Upgrades (shop, from step 6). */
+  /** Upgrade levels bought in the shop (tab "Vehicles"). */
   maxLevel: number;
+  /** Coins to go from level 1 to 2, 2 to 3, ... (length = maxLevel - 1). */
+  upgradeCosts: number[];
   /** Pursuit gauge removed when the vehicle is stolen. */
   pushBackOnSteal: number;
   /** Seconds without hits after the vehicle is wrecked or runs out of fuel. */
@@ -29,7 +31,7 @@ export interface VehicleDef {
 }
 
 export const VEHICLES = {
-  car: { driveSprite: 'vehicle.car', fuel: 6, fuelPerLevel: 1, speedBoost: 8, boostPerLevel: 1.5, maxLevel: 5, pushBackOnSteal: 15, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25 },
+  car: { driveSprite: 'vehicle.car', fuel: 6, fuelPerLevel: 1, speedBoost: 8, boostPerLevel: 1.5, maxLevel: 5, upgradeCosts: [400, 800, 1600, 3200], pushBackOnSteal: 15, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25 },
 } satisfies Record<string, VehicleDef>;
 
 export type VehicleId = keyof typeof VEHICLES;
@@ -41,3 +43,12 @@ export function vehicleStats(id: VehicleId, level: number) {
   const l = Math.min(def.maxLevel, Math.max(1, Math.floor(level))) - 1;
   return { fuel: def.fuel + def.fuelPerLevel * l, speedBoost: def.speedBoost + def.boostPerLevel * l };
 }
+
+/** Coins for the next level, or null at the maximum. */
+export function vehicleUpgradeCost(id: VehicleId, level: number): number | null {
+  const def = vehicleDef(id);
+  if (level >= def.maxLevel) return null;
+  return def.upgradeCosts[Math.max(0, Math.floor(level) - 1)] ?? null;
+}
+
+export const VEHICLE_IDS = Object.keys(VEHICLES) as VehicleId[];

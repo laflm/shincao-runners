@@ -1,6 +1,7 @@
 import { attackProtects, triggerAttack, updateAttacks } from '../chains/attack';
 import { BULLET, enemyDef } from '../config/enemies';
 import { obstacleDef } from '../config/obstacles';
+import { PICKUP_SETTINGS } from '../config/pickups';
 import { PURSUIT } from '../config/pursuit';
 import { SIDE_COLLISIONS } from '../config/side-collisions';
 import { SIMULATION } from '../config/simulation';
@@ -11,31 +12,52 @@ import type { MoveAction } from '../input/actions';
 import { startDriving, stopDriving, updateVehicle } from '../vehicles/drive';
 import { updateEnemies } from '../world/enemies';
 import { moveObstacles, updateTrack } from '../world/track';
+import { consumeShield, updateBonuses } from '../pickups/bonuses';
+import { collectPickups } from '../pickups/collect';
+import { limitTutorialGauge, updateTutorial } from '../run-flow/tutorial';
 import { isCaught, registerBump, registerHit, updatePursuit } from './pursuit';
 import { speedAt } from './speed';
 import type { GameState } from './state';
 
 export { speedAt };
 
+/** A mistake: the shield bonus absorbs it, otherwise the agents come closer. */
+function penalize(state: GameState, amount: number, source: string): void {
+  if (consumeShield(state.bonuses)) {
+    state.grace = PICKUP_SETTINGS.shieldGrace; // no new hit for a moment, no stumble
+    return;
+  }
+  registerHit(state.pursuit, amount, source);
+}
+
+/** While driving, a hit wrecks the car, unless the shield absorbs it. */
+function crash(state: GameState): void {
+  if (consumeShield(state.bonuses)) {
+    state.grace = PICKUP_SETTINGS.shieldGrace; // no new hit for a moment, no stumble
+    return;
+  }
+  stopDriving(state, true);
+}
+
 /** Touching something in `lane` from the side: bounce back with the side penalty. */
 function sideHit(state: GameState, source: string): void {
   if (SIDE_COLLISIONS.bounceBack) bounceBack(state.player);
   startBump(state.player, -Math.sign(state.player.lane - state.player.x) || 1, SIDE_COLLISIONS.bumpTime);
-  registerHit(state.pursuit, SIDE_COLLISIONS.sidePenalty, source);
+  penalize(state, SIDE_COLLISIONS.sidePenalty, source);
   state.stats.sideHits += 1;
 }
 
 /** Checks what the player touches. Each mistake brings the agents closer. */
 function resolveHits(state: GameState): void {
   const { player, distance, pursuit } = state;
-  if (pursuit.invulnerable > 0 || attackProtects(state)) return;
+  if (pursuit.invulnerable > 0 || state.grace > 0 || attackProtects(state)) return;
   const obstacle = findObstacleHit(player, state.obstacles, distance);
   if (obstacle) {
     const def = obstacleDef(obstacle.kind);
     const side = isSideContact(player, obstacle.lane);
     if (state.car.active) {
       obstacle.hit = true;
-      stopDriving(state, true);
+      crash(state);
     } else if (def.vehicle && side) {
       obstacle.active = false; // the player is now in it
       startDriving(state, def.vehicle);
@@ -43,7 +65,7 @@ function resolveHits(state: GameState): void {
       sideHit(state, def.sprite);
     } else {
       obstacle.hit = true;
-      registerHit(pursuit, def.penalty, def.sprite);
+      penalize(state, def.penalty, def.sprite);
     }
     return;
   }
@@ -52,20 +74,20 @@ function resolveHits(state: GameState): void {
     const def = enemyDef(enemy.kind);
     if (state.car.active) {
       enemy.hit = true;
-      stopDriving(state, true);
+      crash(state);
     } else if (isSideContact(player, enemy.lane)) {
       sideHit(state, def.sprite);
     } else {
       enemy.hit = true;
-      registerHit(pursuit, def.contactPenalty, def.sprite);
+      penalize(state, def.contactPenalty, def.sprite);
     }
     return;
   }
   const bullet = findBulletHit(player, state.bullets, distance);
   if (bullet) {
     bullet.active = false;
-    if (state.car.active) stopDriving(state, true);
-    else registerHit(pursuit, BULLET.penalty, BULLET.sprite);
+    if (state.car.active) crash(state);
+    else penalize(state, BULLET.penalty, BULLET.sprite);
   }
 }
 
@@ -93,13 +115,18 @@ export function stepSimulation(state: GameState, actions: readonly MoveAction[])
   const stumble = state.pursuit.invulnerable > 0 && state.attack.dash <= 0 && !state.car.active ? PURSUIT.stumbleSpeedFactor : 1;
   state.speed = speedAt(state.distance) * stumble + state.attack.dashBoost + state.car.boost;
   state.distance += state.speed * dt;
-  updateTrack(state.track, state.obstacles, state.enemies, state.distance);
+  updateTrack(state.track, state.obstacles, state.enemies, state.distance, state.pickups);
+  updateTutorial(state);
   moveObstacles(state.obstacles, dt);
   updateEnemies(state.enemies, state.bullets, state.distance, dt);
   updateAttacks(state, dt);
   updateVehicle(state, dt);
   updatePursuit(state.pursuit, dt);
+  updateBonuses(state.bonuses, dt);
+  state.grace = Math.max(0, state.grace - dt);
   resolveHits(state);
+  limitTutorialGauge(state);
+  collectPickups(state);
   if (isCaught(state.pursuit)) {
     state.over = true;
     state.endCause = 'caught';

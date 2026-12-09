@@ -1,4 +1,4 @@
-# Modification guide (steps 1 to 5, plus views, cars and pacing)
+# Modification guide (steps 1 to 6)
 
 All tunable values are in `src/config/`. After any change run `npm test`, then `npm run dev` and play.
 
@@ -24,7 +24,18 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Enemies and their shots | `src/config/enemies.ts` |
 | Pursuit gauge (thresholds, penalties, decay) | `src/config/pursuit.ts` |
 | Chains: attacks, stats, levels, upgrade costs | `src/config/chains.ts` |
-| Saved profile (coins, equipped chain, levels), test coins | `src/profile/local-profile.ts` |
+| Profile data (coins, owned things, levels, look, progress) | `src/profile/local-profile.ts` |
+| Where the profile is stored (SharedProfile, localStorage now, shared account later) | `src/profile/shared-profile.ts` |
+| Coins and bonuses on the road (values, trails, chances, durations) | `src/config/pickups.ts` |
+| Bonus effects (magnet, shield, double coins) | `src/pickups/bonuses.ts`, `src/pickups/collect.ts` |
+| Money: start coins, score, distance and record bonuses, item reward | `src/config/economy.ts` (`ECONOMY`) |
+| Special items (revive) and their price | `src/config/economy.ts` (`SPECIAL_ITEMS`) |
+| Shop behaviour (play after buying a chain, wear after buying) | `src/config/economy.ts` (`SHOP`) |
+| Shop screen | `src/ui/shop-panel.ts`, `src/ui/styles.css` (`.shop`) |
+| End of run: screen order, revive rules | `src/config/run-flow.ts` |
+| End screens (Continue?, rewards, go to the shop?) | `src/ui/end-screens.ts`, logic in `src/run-flow/end-flow.ts` |
+| Intro story at the first launch | `src/config/intro.ts`, texts `intro_*` |
+| Guided first run (tutorial) | `src/config/tutorial.ts`, logic in `src/run-flow/tutorial.ts` |
 | Attack button look | `src/ui/attack-button.ts`, `src/ui/styles.css` |
 | Cooldown text on the attack button (rounding, when it disappears) | `src/ui/cooldown-display.ts` |
 | Chains screen | `src/ui/chains-panel.ts`, `src/ui/styles.css` |
@@ -184,6 +195,101 @@ enabled: false,      // back to the course of steps 2 to 5
 ```
 A wall blocks every lane but one with 'block' obstacles, and its open lane is never the one of the previous wall: the player must move at least once between two walls. The open lane is always next to the previous free lane, so it can be reached. Unit tests check the timing (`tests/unit/views-vehicles-pacing.test.ts`).
 
+## Economy, shop, end of run, intro and tutorial (step 6)
+
+### How the money works
+- Coins lie on the road in the free lane between two rows of obstacles (`src/config/pickups.ts`). They use their own random stream: changing coins or bonuses never moves an obstacle, and a seed keeps the same course.
+- Coins picked up go into the profile as soon as the System catches you (so they can pay a revive).
+- At the end of the run: distance bonus, record bonus, and a special item when the run is long enough (`src/config/economy.ts`).
+- Everything goes through `SharedProfile` (`src/profile/shared-profile.ts`). The game never writes `localStorage` itself.
+
+### Change the coins on the road
+`src/config/pickups.ts`:
+```ts
+coinTrailChance: 0.75,  // share of gaps with a trail of coins (1 = every gap)
+coinSpacing: 1.6,       // distance between two coins
+maxCoinsPerTrail: 8,
+```
+Coin value: `PICKUPS.coin.value: 1` (example: `2` = every coin worth two).
+
+### Change a bonus (example: magnet 12 s, shield more frequent)
+`src/config/pickups.ts`:
+```ts
+export const BONUSES = {
+  magnet: { duration: 12, icon: 'pickup.magnet' },   // was 8
+  ...
+};
+export const PICKUPS = {
+  shield: { ..., weight: 4, minDistance: 150 },      // more often (was 2), sooner (was 250)
+};
+```
+`bonusChance: 0.05` = share of gaps with a bonus instead of coins. `magnetReach: 3` = how far ahead the magnet pulls coins.
+
+### Add a bonus (example: "slow-mo")
+1. `src/config/pickups.ts`: add `'slowmo'` to `BonusId`, an entry in `BONUSES` (`{ duration: 6, icon: 'pickup.slowmo' }`) and in `PICKUPS` (`slowmo: { sprite: 'pickup.slowmo', value: 0, bonus: 'slowmo', height: 0.9, weight: 2, minDistance: 300 }`).
+2. `src/config/assets.ts`: add the sprite `pickup.slowmo` (copy `pickup.magnet`), and a drawing in `src/assets/pickup-placeholders.ts` (optional: without it a labelled box is drawn).
+3. Its effect: read `isOn(state.bonuses, 'slowmo')` where it matters. For slow-mo, in `src/core/simulation.ts` multiply the speed: `state.speed = (...) * (isOn(state.bonuses, 'slowmo') ? 0.7 : 1)`.
+4. Texts: `bonus_slowmo` in the 5 files of `src/i18n/locales/`.
+The HUD timer, the pickup on the road and the GENESIS adapter follow by themselves.
+
+### Change prices
+- Chains: `price` in `src/config/chains.ts` (example: `breaker: { ..., price: 1000 }`).
+- Outfits: `price` in `ITEMS` of `src/config/character.ts` (`0` = free from the start).
+- Revive item: `SPECIAL_ITEMS.revive.price` in `src/config/economy.ts` (`0` = not sold in the shop).
+- Upgrades: `upgradeCosts` of each chain.
+- Stolen car upgrades (shop tab "Vehicles"): `upgradeCosts` and `maxLevel` in `src/config/vehicles.ts`; what a level gives: `fuelPerLevel`, `boostPerLevel`.
+
+### Change the rewards
+`src/config/economy.ts`:
+```ts
+score: { perMeter: 1, perCoin: 10, perDefeat: 25 },
+distanceBonus: { meters: 100, coins: 2 },   // 2 coins every 100 m
+recordBonus: 50,                             // new best distance
+itemRewardDistance: 2000,                    // a revive item at 2000 m (0 = never)
+```
+
+### Reorder or remove end screens
+`src/config/run-flow.ts`:
+```ts
+export const END_SEQUENCE: EndScreen[] = ['continue', 'rewards', 'shopPrompt'];
+```
+Examples: `['rewards', 'continue']` asks "Continue?" after the rewards; `['continue', 'rewards']` never asks about the shop; `[]` = no end screen, a tap restarts at once (old behaviour). The rewards are given in every case.
+
+### Change the revive rules
+`src/config/run-flow.ts`, `REVIVE`:
+```ts
+maxPerRun: 1,          // 2 = two revives per run
+withItem: true,        // revive with the special item
+withAllCoins: true,    // revive by spending the WHOLE balance
+minCoins: 1,           // e.g. 100 = the coin option needs at least 100 coins
+invulnerable: 2.5,     // seconds of invincibility after the revive
+gaugeAfter: 40,        // System gauge after the revive
+clearAhead: 14,        // road cleared in front of the player
+```
+
+### Shop behaviour
+`src/config/economy.ts`, `SHOP`: `playAfterChainPurchase: false` = buying a chain no longer starts a run; `wearAfterOutfitPurchase: false` = a bought outfit is not put on at once.
+
+### Change the intro story
+`src/config/intro.ts`: `slides: ['intro_1', 'intro_2', 'intro_3']`. To add a screen, add `'intro_4'` here and the text `intro_4` in the 5 locale files. `enabled: false` = no story (the starter chain is still given). The gift screen uses `giftTitle`, `giftText`, `takeChain` and the chain of `CHAIN_SETTINGS.starter`.
+
+### Change the tutorial
+`src/config/tutorial.ts`:
+```ts
+steps: [
+  { id: 'left', place: 'goLeft' },
+  { id: 'jump', place: 'jump' },     // reorder or remove steps freely
+  { id: 'attack', place: 'attack' },
+],
+spawnAhead: 28,   // how far ahead each step's row appears
+gap: 14,          // distance between two steps
+maxGauge: 60,     // nobody gets caught while learning
+```
+Placements: `goLeft`, `goRight`, `jump`, `slide`, `attack` (what each one puts on the road is in `kinds`). A step ending with a hit is played again. Texts: `tuto_<id>` and `tuto_done`. `enabled: false` = no guided run. To see it again: remove the profile (see "Test switches").
+
+### Connect the shared GENESIS ARCADE account later
+`src/profile/shared-profile.ts`: write a new `ProfileBackend` (`read()` returns the saved JSON text, `write(raw)` saves it) for the server, and pass it to `new SharedProfile(myBackend)` in `src/app.ts`. Nothing else in the game changes.
+
 ## Examples
 
 ### Make the jump higher and longer
@@ -323,8 +429,8 @@ It appears on the chains screen with its button and upgrades. Try it with `?chai
 2. Register it in `src/chains/powers/index.ts` and add the name to `AttackKind` in `src/config/chains.ts`.
 3. Add `type_<name>` in the locales.
 
-### Test coins and unlocked chains (temporary)
-`src/profile/local-profile.ts`: `testCoins: 5000` (coins given on a new profile). `src/config/chains.ts`: `unlockAllForTesting: true`. Both go away at step 6 (real economy and shop). To reset the profile: in the browser console `localStorage.removeItem('shincao.profile.v1')`.
+### Test switches (unlock everything to try it)
+`src/config/chains.ts` → `CHAIN_SETTINGS.unlockAllForTesting: true` (every chain equippable without buying) and `src/config/character.ts` → `CHARACTER_SETTINGS.unlockAllForTesting: true` (every outfit wearable). Keep them `false` in the real game. Coins to test the shop: `src/config/economy.ts` → `startCoins: 5000` (new profiles only). To start again as a new player: in the browser console `localStorage.removeItem('shincao.profile.v1')`, then reload (intro, gift, tutorial again).
 
 ### Change how many enemies appear
 `src/config/track.ts`: `enemyStart: 0.15`, `enemyEnd: 0.4` (share of filled lanes that get an enemy instead of an obstacle).
@@ -375,6 +481,7 @@ verticalForgiveness: 0.2,  // was 0.12
 - `?renderer=canvas2d` forces the fallback renderer.
 - `?obstacles=0` gives an empty road (to try the controls).
 - `?chain=phantom&level=5` equips a chain at a level for this visit (the profile is not changed).
+- `?endflow=0` turns the end screens off for this visit (a tap restarts at once).
 - `?bot=1` exposes `window.__shincao` (state, replay, camera, test autopilot with `autopilot(useAttacks, steal)`) for the bots.
 
 ## Modules (each one can be moved on its own)
@@ -387,7 +494,11 @@ verticalForgiveness: 0.2,  // was 0.12
 - `world/` depth projection, scenery, course generator (`track.ts`), enemies and shots (`enemies.ts`), all with object pools
 - `chains/` attack state, stats per level, one file per attack kind in `powers/`
 - `character/` look: layer stack and editing (`appearance.ts`), composition into one picture (`compose.ts`)
-- `profile/` saved profile (coins, equipped chain, levels, look)
+- `profile/` profile data (`local-profile.ts`) and the ONE interface to it, `SharedProfile` (`shared-profile.ts`)
+- `pickups/` coins and bonuses on the road (`pickups.ts`), pick up (`collect.ts`), bonus timers and effects (`bonuses.ts`)
+- `economy/` score and rewards of a run (`rewards.ts`)
+- `shop/` what is owned (`ownership.ts`) and buying (`purchase.ts`)
+- `run-flow/` tutorial (`tutorial.ts`), revive (`revive.ts`), end screens sequence (`end-flow.ts`)
 - `dev/` test autopilot (used only by tests and bots)
 - `input/` keyboard, swipe, gamepad, all producing the same actions
 - `render/` builds a shape list from the state; `backends/` draws it (PixiJS or Canvas 2D)
@@ -396,4 +507,4 @@ verticalForgiveness: 0.2,  // was 0.12
 If you move a file, update the `import` lines that point to it; `npm run build` lists any broken one.
 
 ## Not there yet
-Economy, bonuses, end sequence and vehicle upgrades in the shop (step 6), planes (later), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.
+Vehicle upgrades in the shop (the levels exist in `src/config/vehicles.ts`), multiplayer (next), planes (later), sounds and remapping screen (step 7), offline PWA and final performance pass (step 8). The GENESIS adapter is already there and grows with each step. This guide grows with each step.

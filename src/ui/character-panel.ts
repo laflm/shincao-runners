@@ -1,5 +1,5 @@
 import type { AssetStore } from '../assets/store';
-import { cycleItem, setTint, slotOptions } from '../character/appearance';
+import { cycleItem, setTint, slotOptions, type ItemFilter } from '../character/appearance';
 import { CHAIN_IDS, type ChainId } from '../config/chains';
 import { CHARACTER_SHEET, LAYERS, TINTS, type Appearance, type ItemSlot, type TintChannel } from '../config/character';
 import { translate, type Locale } from '../i18n';
@@ -13,6 +13,12 @@ export interface CharacterPanelCallbacks {
   onRandom(): void;
   /** Validate button. */
   onDone(): void;
+}
+
+/** What the player owns: only those pieces and chains are offered. */
+export interface CharacterAccess {
+  items: ItemFilter;
+  chains: ChainId[];
 }
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
@@ -34,6 +40,7 @@ export function createCharacterPanel(root: HTMLElement, store: AssetStore, callb
   let appearance: Appearance | null = null;
   let chain: ChainId = CHAIN_IDS[0]!;
   let firstTime = false;
+  let access: CharacterAccess = { items: () => true, chains: CHAIN_IDS };
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement, text?: string) => {
     const node = document.createElement(tag);
@@ -94,14 +101,15 @@ export function createCharacterPanel(root: HTMLElement, store: AssetStore, callb
     for (const layer of LAYERS) {
       const label = translate(locale, `slot_${layer.slot}` as 'none');
       if (layer.source === 'equipped-chain') {
-        const step = (dir: number) => () => callbacks.onEquipChain(CHAIN_IDS[(CHAIN_IDS.indexOf(chain) + dir + CHAIN_IDS.length) % CHAIN_IDS.length]!);
+        const owned = access.chains.length > 0 ? access.chains : [chain];
+        const step = (dir: number) => () => callbacks.onEquipChain(owned[(Math.max(0, owned.indexOf(chain)) + dir + owned.length) % owned.length]!);
         row(list, layer.slot, label, translate(locale, `chain_${chain}` as 'none'), step(-1), step(1));
         continue;
       }
       const slot = layer.slot as ItemSlot;
-      if (slotOptions(slot).length < 2) continue;
+      if (slotOptions(slot, access.items).length < 2) continue;
       row(list, slot, label, itemName(slot, a.items[slot]),
-        () => callbacks.onChange(cycleItem(a, slot, -1)), () => callbacks.onChange(cycleItem(a, slot, 1)));
+        () => callbacks.onChange(cycleItem(a, slot, -1, access.items)), () => callbacks.onChange(cycleItem(a, slot, 1, access.items)));
     }
     for (const channel of TINT_CHANNELS) {
       const line = el('div', 'tint-row', list);
@@ -117,6 +125,7 @@ export function createCharacterPanel(root: HTMLElement, store: AssetStore, callb
         onPress(b, () => callbacks.onChange(setTint(a, channel, index)));
       });
     }
+    el('p', 'note shop-hint', panel, translate(locale, 'moreInShop'));
     const actions = el('div', 'char-actions', panel);
     onPress(el('button', 'random', actions, translate(locale, 'randomize')), callbacks.onRandom);
     onPress(el('button', 'done', actions, translate(locale, 'done')), callbacks.onDone);
@@ -124,15 +133,15 @@ export function createCharacterPanel(root: HTMLElement, store: AssetStore, callb
   }
 
   return {
-    open(current: Appearance, equipped: ChainId, first = false) {
-      appearance = current; chain = equipped; firstTime = first;
+    open(current: Appearance, equipped: ChainId, first = false, owned: CharacterAccess = access) {
+      appearance = current; chain = equipped; firstTime = first; access = owned;
       panel.hidden = false;
       render();
       requestAnimationFrame(animate);
     },
     /** New look or chain while open (after recomposing the character). */
-    refresh(current: Appearance, equipped: ChainId) {
-      appearance = current; chain = equipped;
+    refresh(current: Appearance, equipped: ChainId, owned: CharacterAccess = access) {
+      appearance = current; chain = equipped; access = owned;
       if (!panel.hidden) render();
     },
     close() { panel.hidden = true; },

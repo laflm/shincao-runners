@@ -7,6 +7,10 @@ import { createPlayer, type PlayerState } from '../entities/player';
 import { createBulletPool, createEnemyPool, type Bullet, type Enemy } from '../world/enemies';
 import { createVehicleState, type VehicleState } from '../vehicles/drive';
 import { createObstaclePool, createTrack, updateTrack, type Obstacle, type TrackState } from '../world/track';
+import { createBonuses, type BonusTimers } from '../pickups/bonuses';
+import { createPickupPool, type Pickup } from '../pickups/pickups';
+import { createTutorial, type TutorialState } from '../run-flow/tutorial';
+import { TUTORIAL } from '../config/tutorial';
 import { createPursuit, type PursuitState } from './pursuit';
 
 export interface StateOptions {
@@ -17,6 +21,8 @@ export interface StateOptions {
   chainLevel?: number;
   /** Upgrade level of each vehicle (default 1). */
   vehicleLevels?: Partial<Record<VehicleId, number>>;
+  /** Guided first run (src/config/tutorial.ts): the normal course starts after its steps. */
+  tutorial?: boolean;
 }
 
 export interface RunStats {
@@ -28,6 +34,9 @@ export interface RunStats {
   wrecks: number;
   bumps: number;
   sideHits: number;
+  /** Coins picked up (already doubled by the doubler) and bonuses picked up. */
+  coins: number;
+  bonuses: number;
 }
 
 export type EndCause = 'caught';
@@ -47,22 +56,34 @@ export interface GameState {
   attack: AttackState;
   shots: PlayerShot[];
   car: VehicleState;
+  pickups: Pickup[];
+  bonuses: BonusTimers;
+  /** Seconds without new hits after the shield absorbed one (no stumble, unlike a real hit). */
+  grace: number;
+  /** Guided first run, or null. */
+  tutorial: TutorialState | null;
+  /** Revives used in this run (src/run-flow/revive.ts). */
+  revives: number;
   stats: RunStats;
   over: boolean;
   endCause: EndCause | null;
 }
 
 export function createState(seed: number, options: StateOptions = {}): GameState {
+  const hazards = options.obstacles ?? true;
+  const tutorial = hazards && (options.tutorial ?? false) && TUTORIAL.enabled;
   const state: GameState = {
     seed, tick: 0, distance: 0, speed: SPEED.start, player: createPlayer(),
-    track: createTrack(seed, options.obstacles ?? true),
+    // During the tutorial the course is off: the tutorial places its own rows, then turns it on.
+    track: createTrack(seed, hazards && !tutorial),
     obstacles: createObstaclePool(), enemies: createEnemyPool(), bullets: createBulletPool(),
     pursuit: createPursuit(),
     attack: createAttack(options.chain ?? CHAIN_SETTINGS.starter, options.chainLevel ?? 1),
     shots: createShotPool(), car: createVehicleState(options.vehicleLevels),
-    stats: { attacks: 0, defeated: 0, destroyed: 0, steals: 0, wrecks: 0, bumps: 0, sideHits: 0 },
+    pickups: createPickupPool(), bonuses: createBonuses(), grace: 0, tutorial: tutorial ? createTutorial() : null, revives: 0,
+    stats: { attacks: 0, defeated: 0, destroyed: 0, steals: 0, wrecks: 0, bumps: 0, sideHits: 0, coins: 0, bonuses: 0 },
     over: false, endCause: null,
   };
-  updateTrack(state.track, state.obstacles, state.enemies, 0);
+  updateTrack(state.track, state.obstacles, state.enemies, 0, state.pickups);
   return state;
 }

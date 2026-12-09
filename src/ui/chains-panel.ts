@@ -1,6 +1,7 @@
 import type { AssetStore } from '../assets/store';
 import { chainStats, upgradeCost } from '../chains/stats';
-import { CHAIN_IDS, chainDef, type ChainId, type ChainStats } from '../config/chains';
+import { CHAIN_IDS, CHAIN_SETTINGS, chainDef, type ChainId, type ChainStats } from '../config/chains';
+import { ownsChain } from '../shop/ownership';
 import { translate, type Locale } from '../i18n';
 import type { Profile } from '../profile/local-profile';
 import { onPress } from './press-button';
@@ -8,6 +9,8 @@ import { onPress } from './press-button';
 export interface ChainsPanelCallbacks {
   onEquip(id: ChainId): void;
   onUpgrade(id: ChainId): void;
+  /** Locked chain: buy it (same as in the shop). */
+  onBuy(id: ChainId): void;
 }
 
 const STAT_KEYS = { power: 'stat_power', range: 'stat_range', cooldown: 'stat_cooldown', duration: 'stat_duration' } as const;
@@ -45,7 +48,7 @@ export function createChainsPanel(root: HTMLElement, store: AssetStore, callback
     panel.replaceChildren();
     el('h1', '', panel, translate(locale, 'chains'));
     el('div', 'coins', panel, translate(locale, 'coins', p.coins));
-    el('p', 'note', panel, translate(locale, 'testCoins'));
+    if (CHAIN_SETTINGS.unlockAllForTesting) el('p', 'note', panel, translate(locale, 'testCoins'));
     const list = el('div', 'chain-list', panel);
     for (const id of CHAIN_IDS) {
       const def = chainDef(id);
@@ -76,6 +79,14 @@ export function createChainsPanel(root: HTMLElement, store: AssetStore, callback
       if (traits.length) el('div', 'chain-traits', card, traits.join(' · '));
 
       const actions = el('div', 'chain-actions', card);
+      if (!ownsChain(p, id)) {
+        card.classList.add('locked');
+        const buy = el('button', 'buy', actions, translate(locale, 'buy', def.price));
+        buy.disabled = p.coins < def.price;
+        if (buy.disabled) buy.title = translate(locale, 'notEnough');
+        onPress(buy, () => callbacks.onBuy(id));
+        continue;
+      }
       const equip = el('button', 'equip', actions, p.equipped === id ? translate(locale, 'equipped') : translate(locale, 'equip'));
       equip.disabled = p.equipped === id;
       onPress(equip, () => callbacks.onEquip(id));

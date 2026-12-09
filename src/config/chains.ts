@@ -22,7 +22,7 @@ export interface ChainStats {
 
 export interface ChainDef {
   rarity: Rarity;
-  /** Shop price (used from step 6). 0 = starter chain. */
+  /** Shop price in coins. 0 = starter chain (given by the story). */
   price: number;
   /** Attack module used (src/chains/powers). */
   attack: AttackKind;
@@ -91,6 +91,6 @@ export const CHAIN_SETTINGS = {
   shotPoolSize: 12,
   /** Seconds of extra protection right after a dash ends. */
   dashGrace: 0.25,
-  /** Step 4 only: every chain can be equipped for testing. Step 6 adds buying. */
-  unlockAllForTesting: true,
+  /** Test switch: true = every chain can be equipped without buying it. Keep false in the game. */
+  unlockAllForTesting: false,
 };

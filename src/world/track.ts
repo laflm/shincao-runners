@@ -6,6 +6,7 @@ import { PACING } from '../config/pacing';
 import { TRACK } from '../config/track';
 import { nextRandom, type RngState } from '../core/rng';
 import { speedAt } from '../core/speed';
+import { fillGap, recyclePickups, type Pickup } from '../pickups/pickups';
 import { freeCount, spawnEnemy, type Enemy } from './enemies';
 
 export interface Obstacle {
@@ -33,6 +34,8 @@ export interface TrackState extends RngState {
   lastWallLane: number;
   walls: number;
   rests: number;
+  /** Separate random stream for coins and bonuses: they never change the obstacles. */
+  loot: RngState;
 }
 
 const KINDS = Object.keys(OBSTACLES) as ObstacleKind[];
@@ -43,6 +46,7 @@ export function createTrack(seed: number, enabled: boolean): TrackState {
   return {
     rng: (seed ^ 0x9e3779b9) >>> 0, enabled, nextZ: TRACK.safeStart, freeLane: LANES.start, rows: 0,
     intenseLeft: PACING.intenseTime, wallIn: PACING.forceMoveMax, lastWallLane: -1, walls: 0, rests: 0,
+    loot: { rng: (seed ^ 0x51ed270b) >>> 0 },
   };
 }
 
@@ -134,7 +138,7 @@ const MAX_ROW_LENGTH = Math.max(...KINDS.map((k) => OBSTACLES[k].length), ...ENE
  * One row. Normal row: every lane except the free lane may get an obstacle.
  * Wall (pacing): every lane except one is blocked, so the player has to change lane.
  */
-export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number): boolean {
+export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number, pickups: Pickup[] | null = null): boolean {
   if (freeCount(pool) < LANES.count - 1 || freeCount(enemies) < LANES.count - 1) return false; // wait for recycling
   const z = track.nextZ;
   const d = difficultyAt(z);
@@ -176,6 +180,8 @@ export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[
     track.wallIn = PACING.forceMoveMax;
     track.rests += 1;
   }
+  // Coins and bonuses go in the free lane of the empty stretch up to the next row.
+  if (pickups) fillGap(track.loot, pickups, track.freeLane, z + rowLength, next);
   track.nextZ = next;
   track.rows += 1;
   return true;
@@ -190,11 +196,12 @@ export function moveObstacles(pool: Obstacle[], dt: number): void {
 }
 
 /** Recycles obstacles left behind and generates rows ahead. Deterministic. */
-export function updateTrack(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number): void {
+export function updateTrack(track: TrackState, pool: Obstacle[], enemies: Enemy[], distance: number, pickups: Pickup[] | null = null): void {
   for (const o of pool) {
     if (o.active && o.z + obstacleDef(o.kind).length < distance - TRACK.recycleBehind) o.active = false;
   }
+  if (pickups) recyclePickups(pickups, distance, TRACK.recycleBehind);
   if (!track.enabled) return;
   const limit = distance + MAX_FAR_DEPTH + TRACK.aheadMargin;
-  while (track.nextZ < limit && generateRow(track, pool, enemies, distance)) { /* keep filling */ }
+  while (track.nextZ < limit && generateRow(track, pool, enemies, distance, pickups)) { /* keep filling */ }
 }

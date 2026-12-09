@@ -1,7 +1,7 @@
 # Shin Cao Runners
 
 2D infinite runner (portrait, mobile first) in the Shincao World / GENESIS ARCADE universe.
-Stack: TypeScript (strict), Vite, PixiJS. Current state: **step 5 of 8** (core, random courses, cars rushing at you, System agents and shots, pursuit gauge, capture and restart, Shincao chains with attacks and upgrades, customizable layered character; all graphics editable with GENESIS Engine).
+Stack: TypeScript (strict), Vite, PixiJS. Current state: **step 6 of 8** (core, random courses, cars rushing at you, System agents and shots, pursuit gauge, Shincao chains with attacks and upgrades, customizable layered character, stolen cars, coins and bonuses, shop, intro with the starter chain, guided first run, end of run with revive, rewards and shop; all graphics editable with GENESIS Engine).
 
 ## Install and run
 Needs Node.js 20 or later.

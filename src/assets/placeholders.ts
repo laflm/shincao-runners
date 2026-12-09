@@ -3,6 +3,7 @@ import { ENEMIES } from '../config/enemies';
 import { OBSTACLES } from '../config/obstacles';
 import { THEME } from '../config/theme';
 import { characterPainters } from './character-placeholders';
+import { pickupPainters } from './pickup-placeholders';
 import { box, hex, oval, type Painter } from './paint';
 import { AssetStore, type SpriteAsset } from './store';
 
@@ -33,6 +34,7 @@ function person(g: CanvasRenderingContext2D, w: number, h: number, step: number,
 
 const painters: Partial<Record<SpriteKey, Painter>> = {
   ...characterPainters,
+  ...pickupPainters,
   'obstacle.barrier'(g, _f, w, h) {
     const o = OBSTACLES.barrier;
     box(g, THEME.colors.post, w * 0.06, h * 0.3, w * 0.07, h * 0.7);

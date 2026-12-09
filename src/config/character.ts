@@ -67,7 +67,7 @@ export type ItemSlot = Exclude<Slot, 'chain'>;
 export interface ItemDef {
   /** Picture (GENESIS Engine key), on the CHARACTER_SHEET grid. */
   sprite: SpriteKey;
-  /** Shop price (used from step 6). 0 = available from the start. */
+  /** Shop price in coins. 0 = available from the start. */
   price: number;
 }
 
@@ -138,6 +138,6 @@ export const DEFAULT_APPEARANCE: Appearance = {
 export const CHARACTER_SETTINGS = {
   /** First launch: the creation screen opens before the first run. */
   openCreatorOnFirstLaunch: true,
-  /** Step 5 only: every item can be worn for testing. Step 6 adds buying (ITEMS[...].price). */
-  unlockAllForTesting: true,
+  /** Test switch: true = every item can be worn without buying it. Keep false in the game. */
+  unlockAllForTesting: false,
 };

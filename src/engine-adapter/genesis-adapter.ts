@@ -3,6 +3,8 @@ import { CHAIN_IDS, CHAINS, chainDef } from '../config/chains';
 import { CHARACTER_SHEET, ITEMS, LAYERS, TINTS, type ItemSlot } from '../config/character';
 import { ENEMIES } from '../config/enemies';
 import { OBSTACLES } from '../config/obstacles';
+import { BONUSES, PICKUPS } from '../config/pickups';
+import { SPECIAL_ITEMS } from '../config/economy';
 import { THEME } from '../config/theme';
 import { VEHICLES } from '../config/vehicles';
 
@@ -47,6 +49,14 @@ export function buildAdapter() {
         drive: d.driveSprite,
         parked: Object.values(OBSTACLES).filter((o) => o.vehicle === id).map((o) => o.sprite),
       }])),
+      /** Coins and bonuses lying on the road (step 6). */
+      pickups: Object.fromEntries(Object.entries(PICKUPS).map(([k, d]) => [k, { sprite: d.sprite, bonus: d.bonus }])),
+      /** Bonus timers shown in the HUD with their icon. */
+      bonuses: Object.fromEntries(Object.entries(BONUSES).map(([k, d]) => [k, { icon: d.icon, duration: d.duration }])),
+      /** Special items (shop, inventory, "Continue?" screen). */
+      specialItems: Object.fromEntries(Object.entries(SPECIAL_ITEMS).map(([k, d]) => [k, { icon: d.icon }])),
+      /** Effects drawn over the player. */
+      effects: { dash: 'fx.dash', shield: 'fx.shield' },
     },
     /** Grid shared by every character piece (category "layer"). */
     character: {

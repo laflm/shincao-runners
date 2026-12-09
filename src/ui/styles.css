@@ -117,3 +117,62 @@ button { pointer-events: auto; font: inherit; color: inherit; background: #1c183
 #boot-error[hidden] { display: none; }
 #boot-error h1 { font-size: 22px; color: #ff2d55; }
 #boot-error p { max-width: 420px; line-height: 1.5; }
+
+/* ---------- Step 6: coins, bonuses, tutorial, end screens, shop, intro ---------- */
+.hud-coins { font-size: 18px; font-weight: 800; color: #ffd34d; text-shadow: 0 2px 4px #000; font-variant-numeric: tabular-nums; }
+.hud-coins[hidden] { display: none; }
+.bonus-bar { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.bonus-bar[hidden], .bonus-chip[hidden] { display: none; }
+.bonus-chip { display: flex; align-items: center; gap: 6px; background: #0d0a1fcc; border: 1px solid #ffffff33; border-radius: 10px; padding: 3px 8px 3px 3px; }
+.bonus-icon { width: 30px; height: 30px; }
+.bonus-time { width: 56px; height: 6px; border-radius: 3px; background: #ffffff22; overflow: hidden; }
+.bonus-fill { height: 100%; width: 100%; background: var(--neon); }
+.tutorial-prompt {
+  position: absolute; left: 50%; transform: translateX(-50%); top: 34%; width: 86%; max-width: 360px;
+  padding: 12px 16px; border-radius: 14px; background: #0d0a1fdd; border: 2px solid var(--neon);
+  font-size: 18px; font-weight: 800; text-align: center; line-height: 1.35; pointer-events: none;
+  box-shadow: 0 0 18px #37f2c855; word-break: keep-all; overflow-wrap: anywhere;
+}
+.tutorial-prompt[hidden] { display: none; }
+.ready-coins { font-size: 15px; font-weight: 800; color: #ffd34d; }
+.open-shop { pointer-events: auto; flex: none; margin-top: 4px; padding: 10px 24px; min-height: 44px; font-weight: 700; border-color: #ffd34d; }
+
+.panel.end-screen, .panel.shop, .panel.intro { z-index: 25; pointer-events: auto; background: #070512; }
+.panel.end-screen { background: #070512eb; }
+.panel.end-screen h2 { font-size: 26px; color: var(--neon); }
+.end-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; }
+.end-actions button { min-height: 52px; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.end-actions .main-action, .intro-next.main-action, .end-actions .revive-item { background: var(--neon); color: #0d0a1f; }
+.end-actions .revive-coins { border-color: #ffd34d; color: #ffd34d; }
+.end-icon { width: 34px; height: 34px; }
+.reward-list { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px; }
+.reward { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #1c183699; font-size: 15px; }
+.reward strong { font-variant-numeric: tabular-nums; font-size: 18px; }
+.reward.score strong { color: var(--neon); font-size: 22px; }
+.reward.record { border: 1px solid #ffd34d; color: #ffd34d; }
+.reward.item { justify-content: flex-start; color: #ffd34d; font-weight: 700; }
+
+.panel.shop { justify-content: flex-start; overflow-y: auto; gap: 10px; padding-top: calc(24px + env(safe-area-inset-top)); }
+.panel.shop .coins { font-size: 18px; font-weight: 800; color: #ffd34d; }
+.shop-tabs { display: flex; gap: 6px; width: 100%; max-width: 360px; }
+.shop-tab { flex: 1; min-height: 44px; font-weight: 700; font-size: 13px; padding: 0 4px; }
+.shop-tab[aria-pressed='true'] { background: var(--neon); color: #0d0a1f; }
+.shop-list { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
+.shop-slot { font-size: 14px; text-align: left; opacity: .8; margin-top: 6px; }
+.shop-card { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; border: 1px solid #ffffff33; background: #1c183699; text-align: left; }
+.shop-card.owned { opacity: .7; }
+.shop-icon { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.shop-info { flex: 1; display: flex; flex-direction: column; }
+.shop-extra { font-size: 12px; opacity: .75; }
+.shop-card .buy { min-height: 44px; padding: 0 12px; font-weight: 800; border-color: #ffd34d; color: #ffd34d; }
+.shop-card .buy:disabled, .chain-actions .buy:disabled { opacity: .45; cursor: default; }
+.shop-owned { font-size: 13px; color: var(--neon); font-weight: 700; }
+.panel.shop .close { flex: none; min-width: 160px; min-height: 44px; padding: 0 32px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); font-weight: 700; }
+.chain-card.locked { opacity: .85; }
+.chain-actions .buy { border-color: #ffd34d; color: #ffd34d; }
+.shop-hint { font-size: 12px; opacity: .65; }
+
+.panel.intro { justify-content: center; gap: 22px; }
+.intro-text { font-size: 19px !important; line-height: 1.5; max-width: 330px !important; font-weight: 600; }
+.intro-chain { width: 96px; height: 96px; filter: drop-shadow(0 0 12px #ffd34d); }
+.intro-next { min-height: 52px; padding: 0 28px; font-weight: 800; font-size: 16px; }

@@ -7,6 +7,8 @@ import { VEHICLES } from '../config/vehicles';
 import { fuelLevel, type VehicleState } from '../vehicles/drive';
 import type { Phase } from '../core/session';
 import { LOCALES, translate, type Locale } from '../i18n';
+import { BONUSES, type BonusId } from '../config/pickups';
+import { BONUS_IDS, bonusLevel, type BonusTimers } from '../pickups/bonuses';
 import { createAttackButton } from './attack-button';
 import { onPress } from './press-button';
 
@@ -16,6 +18,7 @@ export interface HudCallbacks {
   onAttack(): void;
   onOpenChains(): void;
   onOpenCharacter(): void;
+  onOpenShop(): void;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement) {
@@ -26,11 +29,13 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 }
 
 /** HTML overlay: distance, pause button, start and pause screens. */
-export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: AssetStore) {
+export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: AssetStore, showOverPanel = true) {
   root.style.fontFamily = THEME.fontStack;
   const top = element('div', 'hud-top', root);
   const left = element('div', '', top);
   const distance = element('div', 'hud-distance', left);
+  // Coins picked up in this run.
+  const runCoins = element('div', 'hud-coins', left);
   const debug = element('div', 'hud-debug', left);
   debug.hidden = !RENDER.showDebug;
   // Pursuit gauge: icon (sprite ui.pursuit_icon) and bar with threshold marks.
@@ -51,6 +56,24 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   const fuelBar = element('div', 'fuel-bar', fuel);
   const fuelFill = element('div', 'fuel-fill', fuelBar);
   fuel.hidden = true;
+  // Active bonuses: icon + time left.
+  const bonusBar = element('div', 'bonus-bar', root);
+  const bonusChips = new Map<BonusId, { chip: HTMLDivElement; fill: HTMLDivElement }>();
+  for (const id of BONUS_IDS) {
+    const chip = element('div', 'bonus-chip', bonusBar);
+    chip.dataset['bonus'] = id;
+    chip.hidden = true;
+    const c = element('canvas', 'bonus-icon', chip);
+    const a = store.get(BONUSES[id].icon);
+    c.width = a.frameWidth;
+    c.height = a.frameHeight;
+    c.getContext('2d')?.drawImage(a.image, 0, 0, a.frameWidth, a.frameHeight, 0, 0, c.width, c.height);
+    const fillBar = element('div', 'bonus-time', chip);
+    bonusChips.set(id, { chip, fill: element('div', 'bonus-fill', fillBar) });
+  }
+  // Prompt of the guided first run.
+  const tutorial = element('div', 'tutorial-prompt', root);
+  tutorial.hidden = true;
   const pauseButton = element('button', 'hud-pause', top);
   pauseButton.textContent = '❚❚';
 
@@ -59,12 +82,15 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   const start = element('div', 'main', ready);
   const help = element('p', '', ready);
   const keys = element('p', '', ready);
+  const balance = element('div', 'ready-coins', ready);
   const languages = element('div', 'languages', ready);
   const menu = element('div', 'menu-buttons', ready);
   const characterButton = element('button', 'open-character', menu);
   onPress(characterButton, callbacks.onOpenCharacter);
   const chainsButton = element('button', 'open-chains', menu);
   onPress(chainsButton, callbacks.onOpenChains);
+  const shopButton = element('button', 'open-shop', menu);
+  onPress(shopButton, callbacks.onOpenShop);
   const attack = createAttackButton(root, callbacks.onAttack);
 
   const over = element('div', 'panel over', root);
@@ -90,6 +116,9 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   let locale: Locale = 'en';
   let shownDistance = -1;
   let shownPhase: Phase | null = null;
+  let shownCoins = -1;
+  let shownBalance = '';
+  let shownTutorial = '';
 
   return {
     setLocale(next: Locale) {
@@ -108,6 +137,9 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       resume.textContent = translate(next, 'resume');
       chainsButton.textContent = translate(next, 'chains');
       characterButton.textContent = translate(next, 'character');
+      shopButton.textContent = translate(next, 'shop');
+      shownCoins = -1;
+      shownBalance = '';
       attack.setLabel(translate(next, 'attack'));
       pauseButton.setAttribute('aria-label', translate(next, 'pause'));
       for (const b of languageButtons) b.setAttribute('aria-pressed', String(b.dataset['locale'] === next));
@@ -116,10 +148,13 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       if (phase === shownPhase) return;
       shownPhase = phase;
       if (phase === 'over') result.textContent = translate(locale, 'result', Math.floor(distanceNow));
-      over.hidden = phase !== 'over';
+      // With end screens (src/config/run-flow.ts) the old "caught" panel is not used.
+      over.hidden = phase !== 'over' || !showOverPanel;
       ready.hidden = phase !== 'ready';
       paused.hidden = phase !== 'paused';
       pauseButton.hidden = phase !== 'running';
+      runCoins.hidden = phase === 'ready';
+      bonusBar.hidden = phase !== 'running' && phase !== 'paused';
       attack.setVisible(phase === 'running');
     },
     setDistance(value: number) {
@@ -146,6 +181,33 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       fuelFill.style.width = `${percent}%`;
       fuel.dataset['low'] = String(fuelLevel(car) < VEHICLES[car.id].lowFuel);
     },
+    setRunCoins(value: number) {
+      if (value === shownCoins) return;
+      shownCoins = value;
+      runCoins.textContent = translate(locale, 'runCoins', value);
+    },
+    /** Balance and best distance on the start screen. */
+    setBalance(coins: number, best: number) {
+      const text = `${translate(locale, 'coins', coins)} · ${translate(locale, 'best', best)}`;
+      if (text === shownBalance) return;
+      shownBalance = text;
+      balance.textContent = text;
+    },
+    setBonuses(timers: BonusTimers) {
+      for (const [id, { chip, fill }] of bonusChips) {
+        const on = timers[id] > 0;
+        chip.hidden = !on;
+        if (on) fill.style.width = `${Math.round(bonusLevel(timers, id) * 100)}%`;
+      }
+    },
+    /** Text of the guided first run, or '' to hide it. */
+    setTutorial(text: string) {
+      if (text === shownTutorial) return;
+      shownTutorial = text;
+      tutorial.hidden = text === '';
+      tutorial.textContent = text;
+    },
+    get locale() { return locale; },
     attack,
     setDebug(text: string) {
       debug.textContent = text;

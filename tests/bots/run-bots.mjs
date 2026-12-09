@@ -24,19 +24,25 @@ const check = (name, ok, detail = '') => {
 };
 
 const browser = await chromium.launch();
-// Most bots play with a character already created (the creation screen opens only at the first launch).
-const CREATED = () => {
+// Most bots play with a test profile: intro and tutorial already done, character created,
+// every chain and outfit owned, 5000 coins. `profile: null` = a brand new player (first launch).
+const ALL_ITEMS = ['shoes.boots', 'pants.cargo', 'pants.shorts', 'shirt.hoodie', 'shirt.tank', 'accessory.cap', 'accessory.headphones', 'accessory.glasses'];
+const testProfile = (extra = {}) => ({
+  version: 2, coins: 5000, owned: { chains: ['spark', 'breaker', 'phantom'], items: ALL_ITEMS }, inventory: { revive: 0 },
+  progress: { introSeen: true, tutorialDone: true, bestDistance: 0, bestScore: 0, runs: 0 }, appearance: { created: true }, ...extra,
+});
+const seedProfile = (profile) => {
   const key = 'shincao.profile.v1';
-  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ appearance: { created: true } }));
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(profile));
 };
 async function open(options, init, query = INPUT) {
-  const { firstLaunch, ...contextOptions } = options;
+  const { profile = testProfile(), ...contextOptions } = options;
   const context = await browser.newContext(contextOptions);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  if (!firstLaunch) await page.addInitScript(CREATED);
+  if (profile) await page.addInitScript(seedProfile, profile);
   if (init) await page.addInitScript(init);
   await page.goto(base + query);
   await page.waitForFunction(() => window.__shincao);
@@ -205,15 +211,16 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
   .filter((o) => o.active).map((o) => `${o.kind}@${o.lane}:${o.z.toFixed(2)}`).sort().join());
 {
   const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR' };
-  const { context, page, errors } = await open(mobile, null, '&seed=2026');
+  // Old end of run (a tap restarts at once): ?endflow=0. The end screens are tested further down.
+  const { context, page, errors } = await open(mobile, null, '&seed=2026&endflow=0');
   const first = await layout(page);
   await page.reload();
   await page.waitForFunction(() => window.__shincao);
   check('same seed, same course after reload', first.length > 0 && first === await layout(page));
-  await page.goto(base + '&seed=7');
+  await page.goto(base + '&seed=7&endflow=0');
   await page.waitForFunction(() => window.__shincao);
   check('another seed gives another course', first !== await layout(page));
-  await page.goto(base + '&seed=2026');
+  await page.goto(base + '&seed=2026&endflow=0');
   await page.waitForFunction(() => window.__shincao);
 
   // Doing nothing: each hit fills the pursuit gauge until the System catches the player.
@@ -288,7 +295,7 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
 
 // ---------- Every run is a new course (no ?seed=) ----------
 {
-  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } }, null, '');
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 } }, null, '&endflow=0');
   const seeds = [];
   const courses = [];
   for (let i = 0; i < 3; i += 1) {
@@ -321,7 +328,8 @@ const layout = (page) => page.evaluate(() => [...window.__shincao.snapshot().obs
     return pts.every(([x, y]) => !!document.elementFromPoint(innerWidth * x, innerHeight * y)?.closest('.panel.chains'));
   });
   check('chains screen drawn above the start screen', onTop);
-  await page.touchscreen.tap(195, 420);
+  const title = await page.locator('.panel.chains h1').boundingBox();
+  await page.touchscreen.tap(title.x + title.width / 2, title.y + title.height / 2);
   check('a tap on the chains screen does not start the run', (await snap(page)).phase === 'ready');
   const coins0 = (await page.evaluate(() => window.__shincao.profile())).coins;
   await page.tap('.chain-card[data-chain="breaker"] .equip');
@@ -454,7 +462,8 @@ for (const chain of ['breaker', 'phantom']) {
 
 // ---------- Character: creation, customization, layers, saving ----------
 {
-  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', firstLaunch: true };
+  // Character not created yet (intro already seen): the creation screen opens at launch.
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', profile: testProfile({ appearance: { created: false } }) };
   const { context, page, errors } = await open(mobile);
   const look = () => page.evaluate(() => window.__shincao.profile().appearance);
   const preview = () => page.evaluate(() => document.querySelector('.preview-front').toDataURL());
@@ -524,6 +533,140 @@ for (const chain of ['breaker', 'phantom']) {
   await wait(page, 60);
   await page.screenshot({ path: `${shots}/16-run-outfit.png` });
   check('character: no console error', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+
+// ---------- Step 6: first launch, tutorial, coins, end screens, revive, rewards, shop ----------
+const autoplayKeys = (page, attacks) => page.evaluate((useAttacks) => {
+  const keys = { left: 'q', right: 'd', jump: 'z', slide: 's', attack: 'j' };
+  window.__autoplay = true;
+  const loop = () => {
+    if (!window.__autoplay) return;
+    const action = window.__shincao.autopilot(useAttacks);
+    if (action) window.dispatchEvent(new KeyboardEvent('keydown', { key: keys[action] }));
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}, attacks);
+const waitFor = (page, expression, timeout) => page.waitForFunction(expression, null, { timeout }).then(() => true, () => false);
+{
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', profile: null };
+  const { context, page, errors } = await open(mobile, null, '&seed=31');
+  const profile = () => page.evaluate(() => window.__shincao.profile());
+  const fresh = await profile();
+  check('new player: no test coins, only the starter chain', fresh.coins === 0 && fresh.owned.chains.join() === 'spark' && fresh.equipped === 'spark');
+  check('first launch shows the intro story (French)', await page.isVisible('.panel.intro') && (await page.textContent('.intro-text')).includes('Shincao'));
+  await page.screenshot({ path: `${shots}/19-intro.png` });
+  await page.touchscreen.tap(195, 300);
+  check('intro: a tap outside the button does not start the run', (await snap(page)).phase === 'ready');
+  for (let i = 0; i < 3; i += 1) await page.tap('.intro-next');
+  check('last intro screen gives the starter chain', (await page.getAttribute('.panel.intro', 'data-slide')) === 'gift' && await page.isVisible('.intro-chain'));
+  await page.screenshot({ path: `${shots}/20-intro-gift.png` });
+  await page.tap('.intro-next');
+  check('then the character creation opens', await page.isVisible('.panel.character') && !(await page.isVisible('.panel.intro')));
+  // Only one pair of shoes owned (the free sneakers): no shoes row to cycle through.
+  check('character screen: only owned pieces are offered', (await page.locator('[data-slot="shoes"]').count()) === 0
+    && (await page.locator('[data-slot="hair"]').count()) === 1);
+  await page.tap('.char-actions .done');
+  check('intro seen is saved', (await profile()).progress.introSeen === true);
+  check('start screen shows the balance', (await page.textContent('.ready-coins')).includes('0 pièces'));
+  const tutorial = await snap(page);
+  check('first run is the guided run (course off until the steps are done)', tutorial.tutorial !== null && tutorial.track.enabled === false);
+
+  await page.touchscreen.tap(195, 650);
+  check('tutorial: first prompt (move left) shown', await waitFor(page, `document.querySelector('.tutorial-prompt') && !document.querySelector('.tutorial-prompt').hidden && document.querySelector('.tutorial-prompt').textContent.includes('gauche')`, 8000));
+  await page.screenshot({ path: `${shots}/21-tutorial.png` });
+  await autoplayKeys(page, true);
+  const prompts = new Set();
+  const tutoEnd = Date.now() + 60000;
+  while (Date.now() < tutoEnd) {
+    const t = await page.evaluate(() => { const el = document.querySelector('.tutorial-prompt'); return el.hidden ? '' : el.textContent; });
+    if (t) prompts.add(t);
+    if ((await snap(page)).tutorial?.done) break;
+    await wait(page, 120);
+  }
+  const afterTuto = await snap(page);
+  check('tutorial: every step played by the bot (left, right, jump, slide, attack)', afterTuto.tutorial.done && afterTuto.tutorial.repeats === 0 && prompts.size >= 5, [...prompts].join(' | ').slice(0, 160));
+  check('tutorial: then the normal course starts, finished flag saved', afterTuto.track.enabled && (await profile()).progress.tutorialDone);
+  check('tutorial: "well done" message', await waitFor(page, `document.querySelector('.tutorial-prompt').textContent.includes('Bien joué')`, 3000));
+  const gotCoins = await waitFor(page, `window.__shincao.snapshot().stats.coins >= 3`, 40000);
+  check('coins are picked up during the run, HUD counter follows', gotCoins
+    && await waitFor(page, `document.querySelector('.hud-coins').textContent.includes(String(window.__shincao.snapshot().stats.coins))`, 2000));
+  await page.screenshot({ path: `${shots}/22-coins.png` });
+  await page.evaluate(() => { window.__autoplay = false; });
+  check('caught: the "Continue?" screen offers to spend all the coins', await waitFor(page, `window.__shincao.endScreen() === 'continue'`, 90000)
+    && await page.isVisible('.revive-coins') && !(await page.isVisible('.revive-item')));
+  const caught = await snap(page);
+  const balance = (await profile()).coins;
+  check('the coins picked up are already in the balance', balance === caught.stats.coins && balance > 0, `${balance}`);
+  await page.screenshot({ path: `${shots}/23-continue.png` });
+  await page.touchscreen.tap(195, 120);
+  check('end screen: a tap elsewhere does not restart', (await snap(page)).phase === 'over' && (await page.evaluate(() => window.__shincao.endScreen())) === 'continue');
+  await page.tap('.revive-coins');
+  const revived = await snap(page);
+  check('revive with all the coins: run goes on, balance spent, agents pushed away', revived.phase === 'running' && revived.revives === 1 && (await profile()).coins === 0 && revived.pursuit.gauge <= 40);
+  check('caught again: no second revive, the rewards come', await waitFor(page, `window.__shincao.endScreen() === 'rewards'`, 90000));
+  const rewards = await page.evaluate(() => window.__shincao.lastRewards());
+  const shown = await page.textContent('.reward.score strong');
+  check('rewards screen: score, distance and coins of the run', Number(shown) === rewards.score && rewards.distance > 100, `${rewards.score} pts, ${rewards.distance} m, ${rewards.coins} coins`);
+  await page.screenshot({ path: `${shots}/24-rewards.png` });
+  await page.tap('.end-actions .next');
+  check('then "Go to the shop?"', (await page.evaluate(() => window.__shincao.endScreen())) === 'shopPrompt' && (await page.textContent('.end-screen h1')).includes('boutique'));
+  await page.tap('.end-actions .yes');
+  check('yes opens the shop', await page.isVisible('.panel.shop') && (await page.locator('.shop-card').count()) >= 3);
+  await page.tap('.shop-tab[data-tab="outfits"]');
+  await page.screenshot({ path: `${shots}/25-shop-outfits.png` });
+  await page.tap('.panel.shop .close');
+  const menu = await snap(page);
+  const after = await profile();
+  check('closing the shop goes back to the pre-run menu', menu.phase === 'ready' && menu.tick === 0 && await page.isVisible('.ready'));
+  // Balance = coins picked up after the revive (the ones before paid for it) + distance bonus.
+  const expected = rewards.coins - caught.stats.coins + rewards.distanceBonus;
+  check('distance bonus credited, run counted, best distance saved', after.progress.runs === 1 && after.progress.bestDistance === rewards.distance && after.coins === expected, `${after.coins} / ${expected} coins`);
+  check('next run is a normal run (no tutorial)', menu.tutorial === null && menu.track.enabled);
+  check('step 6 first launch: no console error', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+{
+  // A player with coins: buys a chain (a run starts with it), an outfit and a revive item, then uses the item.
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR',
+    profile: testProfile({ coins: 2900, owned: { chains: ['spark'], items: [] } }) };
+  const { context, page, errors } = await open(mobile, null, '&seed=77');
+  const profile = () => page.evaluate(() => window.__shincao.profile());
+  await page.tap('.open-chains');
+  check('chains screen: a chain not owned shows its price, cannot be equipped', (await page.locator('.chain-card[data-chain="breaker"] .equip').count()) === 0
+    && (await page.textContent('.chain-card[data-chain="breaker"] .buy')).includes('1500'));
+  check('chains screen: a chain too expensive cannot be bought', await page.isDisabled('.chain-card[data-chain="phantom"] .buy'));
+  await page.tap('.panel.chains .close');
+  await page.tap('.open-shop');
+  check('shop opens from the menu with the balance', await page.isVisible('.panel.shop') && (await page.textContent('.panel.shop .coins')).includes('2900'));
+  await page.screenshot({ path: `${shots}/26-shop-chains.png` });
+  await page.tap('.shop-tab[data-tab="outfits"]');
+  await page.tap('.shop-card[data-id="shoes.boots"] .buy');
+  const p1 = await profile();
+  check('buying boots: coins spent, owned and worn at once', p1.coins === 2600 && p1.owned.items.includes('shoes.boots') && p1.appearance.items.shoes === 'boots');
+  await page.tap('.shop-tab[data-tab="items"]');
+  await page.tap('.shop-card[data-id="revive"] .buy');
+  check('buying a revive item adds it to the inventory', (await profile()).inventory.revive === 1 && (await page.textContent('.shop-card[data-id="revive"] .shop-extra')).includes('1'));
+  await page.tap('.shop-tab[data-tab="vehicles"]');
+  await page.tap('.shop-card[data-id="car"] .buy');
+  check('vehicle upgrade: car level 2 for the next runs (more fuel)', (await profile()).vehicleLevels.car === 2
+    && (await snap(page)).car.levels.car === 2 && (await page.textContent('.shop-card[data-id="car"] .shop-extra')).includes('7s'));
+  await page.tap('.shop-tab[data-tab="chains"]');
+  await page.tap('.shop-card[data-id="breaker"] .buy');
+  const started = await snap(page);
+  const p2 = await profile();
+  check('buying a chain equips it and starts a run with it at once', started.phase === 'running' && started.attack.chain === 'breaker' && p2.equipped === 'breaker' && !(await page.isVisible('.panel.shop')), `${p2.coins} coins`);
+  check('chain purchase saved', p2.owned.chains.includes('breaker') && p2.coins === 2600 - 600 - 400 - 1500);
+  check('caught: "Continue?" offers the revive item', await waitFor(page, `window.__shincao.endScreen() === 'continue'`, 90000) && await page.isVisible('.revive-item'));
+  await page.tap('.revive-item');
+  check('revive with the item: item used, run goes on', (await snap(page)).phase === 'running' && (await profile()).inventory.revive === 0);
+  check('caught again: rewards (one revive per run)', await waitFor(page, `window.__shincao.endScreen() === 'rewards'`, 90000));
+  await page.tap('.end-actions .next');
+  await page.tap('.end-actions .no');
+  check('"no" to the shop goes straight back to the menu', (await snap(page)).phase === 'ready' && !(await page.isVisible('.panel.shop')));
+  check('step 6 shop: no console error', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 

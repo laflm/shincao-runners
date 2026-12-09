@@ -1,18 +1,22 @@
 import { applyPalette, applySprites, fetchManifest, type PackReport } from './assets/pack-loader';
 import { createPlaceholderStore } from './assets/placeholders';
 import { attackReadiness } from './chains/attack';
-import { layerStack, randomAppearance } from './character/appearance';
+import { keepAllowed, layerStack, randomAppearance } from './character/appearance';
 import { composeCharacter } from './character/compose';
-import { CHARACTER_SETTINGS, type Appearance } from './config/character';
-import { chainDef, isChainId } from './config/chains';
+import { CHARACTER_SETTINGS, type Appearance, type ItemSlot } from './config/character';
+import { CHAIN_IDS, chainDef, isChainId, type ChainId } from './config/chains';
+import { SHOP } from './config/economy';
+import { INTRO } from './config/intro';
 import { PACK } from './config/pack';
 import { RENDER, type BackendName } from './config/render';
+import { END_SEQUENCE } from './config/run-flow';
 import { SIMULATION } from './config/simulation';
 import { THEME } from './config/theme';
+import { TUTORIAL } from './config/tutorial';
 import { RUN } from './config/run';
 import { randomSeed } from './core/seed';
-import { Session } from './core/session';
-import { loadLocale, saveLocale } from './i18n';
+import { Session, type Phase } from './core/session';
+import { loadLocale, saveLocale, translate, type Locale } from './i18n';
 import type { Action } from './input/actions';
 import { GamepadReader, pollGamepad } from './input/gamepad';
 import { bindKeyboard } from './input/keyboard';
@@ -20,15 +24,20 @@ import { bindTouch } from './input/touch';
 import { createRenderer } from './render/backends/create-renderer';
 import { DrawList } from './render/draw-list';
 import { buildScene } from './render/scene';
-import { loadProfile, saveProfile, upgradeChain } from './profile/local-profile';
+import { SharedProfile } from './profile/shared-profile';
+import { EndFlow } from './run-flow/end-flow';
+import { currentStep, tutorialJustDone } from './run-flow/tutorial';
 import { createChainsPanel } from './ui/chains-panel';
-import { createCharacterPanel } from './ui/character-panel';
+import { createCharacterPanel, type CharacterAccess } from './ui/character-panel';
+import { createEndScreens } from './ui/end-screens';
 import { createHud } from './ui/hud';
+import { createIntroPanel } from './ui/intro-panel';
+import { createShopPanel } from './ui/shop-panel';
 import { createCamera, fitViewport, type Viewport } from './world/projection';
 import { createScenery } from './world/scenery';
 
 const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
-const chainDefIcon = (id: Parameters<typeof chainDef>[0]) => chainDef(id).icon;
+const chainDefIcon = (id: ChainId) => chainDef(id).icon;
 
 /** Loads the graphics pack (GENESIS Engine), then the placeholders for everything it does not replace. */
 async function loadGraphics(packParam: string | null) {
@@ -47,7 +56,7 @@ async function loadGraphics(packParam: string | null) {
   return { store, report };
 }
 
-/** Connects graphics, inputs, simulation, renderer and interface. */
+/** Connects graphics, inputs, simulation, renderer, profile, shop and interface. */
 export async function startApp(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
@@ -56,77 +65,149 @@ export async function startApp(): Promise<void> {
   const random = !fixedSeed && RUN.randomCourse;
   const seed = fixedSeed ? seedParam : random ? randomSeed() : SIMULATION.defaultSeed;
   const backend = (params.get('renderer') as BackendName | null) ?? RENDER.backend;
+  const hazards = params.get('obstacles') !== '0';
+  // ?endflow=0: no end screens, a tap restarts at once (old behaviour, used by some test bots).
+  const sequence = params.get('endflow') === '0' ? [] : END_SEQUENCE;
 
   const { store, report } = await loadGraphics(params.get('pack'));
   const stage = document.getElementById('stage')!;
   const host = document.getElementById('app')!;
   const renderer = await createRenderer(document.getElementById('game') as HTMLCanvasElement, backend);
-  // Equipped chain from the profile; ?chain=breaker&level=3 overrides it (tests).
-  const profile = loadProfile();
+
+  // The ONE door to money, purchases, levels and progress (src/profile/shared-profile.ts).
+  const profile = new SharedProfile();
+  const data = profile.data;
+  // ?chain=breaker&level=3 overrides the loadout for this page only (tests); not saved.
   const chainParam = params.get('chain');
-  if (chainParam && isChainId(chainParam)) profile.equipped = chainParam;
+  if (chainParam && isChainId(chainParam)) data.equipped = chainParam;
   const levelParam = Number.parseInt(params.get('level') ?? '', 10);
-  if (Number.isFinite(levelParam)) profile.levels[profile.equipped] = levelParam;
-  // ?obstacles=0 gives an empty road (used by the input bots).
+  if (Number.isFinite(levelParam)) data.levels[data.equipped] = levelParam;
+
+  const wantsTutorial = (): boolean => TUTORIAL.enabled && hazards && !data.progress.tutorialDone;
   const session = new Session(seed, {
-    obstacles: params.get('obstacles') !== '0',
-    chain: profile.equipped, chainLevel: profile.levels[profile.equipped],
-  }, random ? randomSeed : undefined);
+    obstacles: hazards, chain: data.equipped, chainLevel: data.levels[data.equipped], tutorial: wantsTutorial(),
+    vehicleLevels: { ...data.vehicleLevels },
+  }, random ? randomSeed : undefined, sequence.length === 0);
   let buildings = createScenery(seed);
   let buildingsSeed = seed;
   const list = new DrawList();
   const view: Viewport = { width: 0, height: 0, cameraX: 0, cam: createCamera() };
 
   const ui = document.getElementById('ui')!;
-  /** Draws every character layer into one strip (look or equipped chain changed). */
-  const recompose = (): void => { store.character = composeCharacter(store, layerStack(profile.appearance, profile.equipped)); };
-  recompose();
-  const applyLoadout = (): void => {
-    session.setLoadout(profile.equipped, profile.levels[profile.equipped]);
-    hud.attack.setIcon(store.get(chainDefIcon(profile.equipped)));
-    recompose(); // the worn chain is the equipped chain
-    character.refresh(profile.appearance, profile.equipped);
-  };
-  const chains = createChainsPanel(ui, store, {
-    onEquip: (id) => { profile.equipped = id; saveProfile(profile); applyLoadout(); chains.refresh(profile); },
-    onUpgrade: (id) => {
-      if (upgradeChain(profile, id) === 'ok') saveProfile(profile);
-      if (id === profile.equipped) applyLoadout();
-      chains.refresh(profile);
-    },
+  const access = (): CharacterAccess => ({
+    items: (slot: ItemSlot, id: string) => profile.ownsItem(slot, id),
+    chains: CHAIN_IDS.filter((id) => profile.ownsChain(id)),
   });
-  const setLook = (look: Appearance): void => {
-    profile.appearance = look;
-    saveProfile(profile);
-    recompose();
-    character.refresh(profile.appearance, profile.equipped);
+  /** Draws every character layer into one strip (look or equipped chain changed). */
+  const recompose = (): void => { store.character = composeCharacter(store, layerStack(data.appearance, data.equipped)); };
+  // A look saved with pieces that are not owned (old save, test switch) keeps only owned pieces.
+  data.appearance = keepAllowed(data.appearance, access().items);
+  recompose();
+
+  const refreshPanels = (): void => {
+    chains.refresh(data);
+    shop.refresh();
+    character.refresh(data.appearance, data.equipped, access());
   };
+  const applyLoadout = (): void => {
+    session.setLoadout(data.equipped, data.levels[data.equipped]);
+    hud.attack.setIcon(store.get(chainDefIcon(data.equipped)));
+    recompose(); // the worn chain is the equipped chain
+    refreshPanels();
+  };
+  const equip = (id: ChainId): void => {
+    if (profile.equip(id)) applyLoadout();
+  };
+  const setLook = (look: Appearance): void => {
+    profile.setAppearance(look);
+    recompose();
+    character.refresh(data.appearance, data.equipped, access());
+  };
+  /** Starts a run now (after buying a chain): every menu closes. */
+  const playNow = (): void => {
+    afterShop = null; // the end screens waiting for the shop are over
+    chains.close();
+    shop.close();
+    character.close();
+    endFlow.newRun();
+    session.newRun();
+  };
+  const buyChain = (id: ChainId): void => {
+    if (profile.buyChain(id) !== 'ok') return;
+    profile.equip(id);
+    applyLoadout();
+    if (SHOP.playAfterChainPurchase) playNow();
+  };
+
+  const chains = createChainsPanel(ui, store, {
+    onEquip: equip,
+    onUpgrade: (id) => {
+      profile.upgradeChain(id);
+      if (id === data.equipped) applyLoadout();
+      else refreshPanels();
+    },
+    onBuy: buyChain,
+  });
   const character = createCharacterPanel(ui, store, {
     onChange: setLook,
-    onEquipChain: (id) => { profile.equipped = id; saveProfile(profile); applyLoadout(); chains.refresh(profile); },
-    onRandom: () => setLook({ ...randomAppearance(Math.random, profile.appearance), created: profile.appearance.created }),
-    onDone: () => { setLook({ ...profile.appearance, created: true }); character.close(); },
+    onEquipChain: equip,
+    onRandom: () => setLook({ ...randomAppearance(Math.random, data.appearance, access().items), created: data.appearance.created }),
+    onDone: () => { setLook({ ...data.appearance, created: true }); character.close(); },
   });
-  // While a menu screen is open, game inputs are ignored.
-  const menuOpen = (): boolean => chains.isOpen() || character.isOpen();
+  let afterShop: (() => void) | null = null;
+  const shop = createShopPanel(ui, store, {
+    onBuyChain: buyChain,
+    onBuyItem: (slot, id) => {
+      if (profile.buyItem(slot, id) !== 'ok') return;
+      if (SHOP.wearAfterOutfitPurchase) setLook({ ...data.appearance, items: { ...data.appearance.items, [slot]: id } });
+      refreshPanels();
+    },
+    onBuySpecial: (id) => { profile.buySpecial(id); refreshPanels(); },
+    onUpgradeVehicle: (id) => {
+      if (profile.upgradeVehicle(id) === 'ok') session.setOptions({ vehicleLevels: { ...data.vehicleLevels } });
+      refreshPanels();
+    },
+    onClose: () => { const next = afterShop; afterShop = null; next?.(); },
+  });
+  const endScreens = createEndScreens(ui, store);
+  const endFlow = new EndFlow({
+    session, profile, view: endScreens, sequence,
+    openShop: (onClose) => { afterShop = onClose; shop.open(profile); },
+    onMenu: () => session.setOptions({ tutorial: wantsTutorial() }),
+  });
+  const openCreator = (first: boolean): void => character.open(data.appearance, data.equipped, first, access());
+  const intro = createIntroPanel(ui, store, () => {
+    profile.setProgress({ introSeen: true });
+    if (CHARACTER_SETTINGS.openCreatorOnFirstLaunch && !data.appearance.created) openCreator(true);
+  });
+
+  // While a menu or end screen is open, game inputs are ignored.
+  const menuOpen = (): boolean => chains.isOpen() || character.isOpen() || shop.isOpen() || intro.isOpen() || endScreens.current() !== null;
   const onAction = (action: Action): void => { if (!menuOpen()) session.handle(action); };
+  const setLocale = (locale: Locale): void => {
+    saveLocale(locale);
+    for (const part of [hud, chains, character, shop, endScreens, intro]) part.setLocale(locale);
+  };
   const hud = createHud(ui, {
     onTogglePause: () => session.handle('pause'),
-    onLocale: (locale) => { saveLocale(locale); hud.setLocale(locale); chains.setLocale(locale); character.setLocale(locale); },
+    onLocale: setLocale,
     onAttack: () => onAction('attack'),
-    onOpenChains: () => chains.open(profile),
-    onOpenCharacter: () => character.open(profile.appearance, profile.equipped),
-  }, store);
-  const locale = loadLocale();
-  hud.setLocale(locale);
-  chains.setLocale(locale);
-  character.setLocale(locale);
-  hud.attack.setIcon(store.get(chainDefIcon(profile.equipped)));
-  // First launch: create the character before the first run.
-  if (CHARACTER_SETTINGS.openCreatorOnFirstLaunch && !profile.appearance.created) character.open(profile.appearance, profile.equipped, true);
+    onOpenChains: () => chains.open(data),
+    onOpenCharacter: () => openCreator(false),
+    onOpenShop: () => { afterShop = null; shop.open(profile); },
+  }, store, sequence.length === 0);
+  for (const part of [hud, chains, character, shop, endScreens, intro]) part.setLocale(loadLocale());
+  hud.attack.setIcon(store.get(chainDefIcon(data.equipped)));
+
+  // First launch: story and starter chain, then the character creation, then the guided run.
+  if (!data.progress.introSeen) {
+    if (INTRO.enabled) intro.open();
+    else profile.setProgress({ introSeen: true });
+  }
+  if (!intro.isOpen() && CHARACTER_SETTINGS.openCreatorOnFirstLaunch && !data.appearance.created) openCreator(true);
 
   bindKeyboard(window, onAction);
-  // A tap anywhere starts or restarts the run; the interface lets pointer events through.
+  // A tap anywhere starts the run; the interface lets pointer events through.
   bindTouch(host, onAction, () => { if (!menuOpen()) session.primary(); });
   const gamepad = new GamepadReader();
 
@@ -146,6 +227,8 @@ export async function startApp(): Promise<void> {
   window.addEventListener('blur', () => session.pause());
 
   let previous: number | null = null;
+  let lastPhase: Phase = session.phase;
+  let lastState = session.state;
   let frames = 0;
   let fpsTime = 0;
   const frame = (now: number): void => {
@@ -153,22 +236,40 @@ export async function startApp(): Promise<void> {
     previous = now;
     pollGamepad(gamepad, onAction);
     session.update(elapsed);
+    const state = session.state;
+    // A new run (restart, new run, back to the menu): nothing credited yet.
+    if (state !== lastState) {
+      lastState = state;
+      if (!endFlow.isActive) endFlow.newRun();
+    }
+    if (session.phase === 'over' && lastPhase !== 'over') endFlow.onCaught();
+    lastPhase = session.phase;
+    // Guided run finished: never again, and the next runs are normal runs.
+    if (state.tutorial?.done && !data.progress.tutorialDone) {
+      profile.setProgress({ tutorialDone: true });
+      session.setOptions({ tutorial: false });
+    }
     // New course after a restart: new city too.
-    if (session.state.seed !== buildingsSeed) {
-      buildingsSeed = session.state.seed;
+    if (state.seed !== buildingsSeed) {
+      buildingsSeed = state.seed;
       buildings = createScenery(buildingsSeed);
     }
-    buildScene(list, view, session.state, buildings, store);
+    buildScene(list, view, state, buildings, store);
     renderer.render(list);
-    hud.setPhase(session.phase, session.state.distance);
-    hud.setDistance(session.state.distance);
-    hud.setGauge(session.state.pursuit.gauge);
-    hud.setFuel(session.state.car);
-    hud.attack.setCooldown(attackReadiness(session.state), session.state.attack.cooldown);
+    hud.setPhase(session.phase, state.distance);
+    hud.setDistance(state.distance);
+    hud.setGauge(state.pursuit.gauge);
+    hud.setFuel(state.car);
+    hud.setRunCoins(state.stats.coins);
+    hud.setBonuses(state.bonuses);
+    if (session.phase === 'ready') hud.setBalance(profile.coins, data.progress.bestDistance);
+    const step = currentStep(state.tutorial);
+    hud.setTutorial(step ? translate(hud.locale, `tuto_${step.id}`) : tutorialJustDone(state.tutorial, state.distance) ? translate(hud.locale, 'tuto_done') : '');
+    hud.attack.setCooldown(attackReadiness(state), state.attack.cooldown);
     frames += 1;
     fpsTime += elapsed;
     if (RENDER.showDebug && fpsTime >= 0.5) {
-      hud.setDebug(`${Math.round(frames / fpsTime)} fps · ${session.state.speed.toFixed(1)} u/s · ${renderer.name} · seed ${session.state.seed}`);
+      hud.setDebug(`${Math.round(frames / fpsTime)} fps · ${state.speed.toFixed(1)} u/s · ${renderer.name} · seed ${state.seed}`);
       frames = 0;
       fpsTime = 0;
     }
@@ -186,10 +287,15 @@ export async function startApp(): Promise<void> {
         replay: () => session.recorder.export(session.state),
         autopilot: (useAttacks = false, steal = false) => (session.phase === 'running' ? autopilot(session.state, useAttacks, steal) : null),
         canRestart: () => session.canRestart,
-        profile: () => structuredClone(profile),
+        profile: () => structuredClone(data),
         chainsOpen: () => chains.isOpen(),
         characterOpen: () => character.isOpen(),
-        characterStack: () => layerStack(profile.appearance, profile.equipped),
+        shopOpen: () => shop.isOpen(),
+        introOpen: () => intro.isOpen(),
+        /** End screen shown now ('continue', 'rewards', 'shopPrompt') or null. */
+        endScreen: () => endScreens.current(),
+        lastRewards: () => endFlow.lastRewards,
+        characterStack: () => layerStack(data.appearance, data.equipped),
         /** Colour [r, g, b, a] of the composed character at (x, y) of a frame. */
         characterPixel: (frame: number, x: number, y: number) => {
           const c = store.character.image as HTMLCanvasElement;

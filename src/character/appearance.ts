@@ -22,8 +22,15 @@ const isOptional = (slot: Slot): boolean => layerOf(slot)?.optional ?? false;
 /** Item ids of a slot, in the order of ITEMS. */
 export const itemIds = (slot: ItemSlot): string[] => Object.keys(ITEMS[slot]);
 
-/** What the editor cycles through: every item, plus "none" for optional slots. */
-export const slotOptions = (slot: ItemSlot): Array<string | null> => (isOptional(slot) ? [null, ...itemIds(slot)] : itemIds(slot));
+/** Which items the player may wear (owned ones). Default: every item. */
+export type ItemFilter = (slot: ItemSlot, id: string) => boolean;
+const everyItem: ItemFilter = () => true;
+
+/** What the editor cycles through: the allowed items, plus "none" for optional slots. */
+export const slotOptions = (slot: ItemSlot, allowed: ItemFilter = everyItem): Array<string | null> => {
+  const ids = itemIds(slot).filter((id) => allowed(slot, id));
+  return isOptional(slot) ? [null, ...ids] : ids;
+};
 
 export function itemSprite(slot: ItemSlot, id: string): SpriteKey | null {
   const entry = (ITEMS[slot] as Record<string, { sprite: SpriteKey }>)[id];
@@ -33,8 +40,8 @@ export function itemSprite(slot: ItemSlot, id: string): SpriteKey | null {
 export const copyAppearance = (a: Appearance): Appearance => ({ items: { ...a.items }, tints: { ...a.tints }, created: a.created });
 
 /** Next (dir = 1) or previous (dir = -1) option of a slot, wrapping around. */
-export function cycleItem(a: Appearance, slot: ItemSlot, dir: 1 | -1): Appearance {
-  const options = slotOptions(slot);
+export function cycleItem(a: Appearance, slot: ItemSlot, dir: 1 | -1, allowed: ItemFilter = everyItem): Appearance {
+  const options = slotOptions(slot, allowed);
   const index = Math.max(0, options.indexOf(a.items[slot]));
   const next = copyAppearance(a);
   next.items[slot] = options[(index + dir + options.length) % options.length]!;
@@ -48,10 +55,10 @@ export function setTint(a: Appearance, channel: TintChannel, index: number): App
 }
 
 /** Random look (deterministic when `random` is a seeded generator). */
-export function randomAppearance(random: () => number, base: Appearance = DEFAULT_APPEARANCE): Appearance {
+export function randomAppearance(random: () => number, base: Appearance = DEFAULT_APPEARANCE, allowed: ItemFilter = everyItem): Appearance {
   let a = copyAppearance(base);
   for (const slot of ITEM_SLOTS) {
-    const options = slotOptions(slot);
+    const options = slotOptions(slot, allowed);
     a.items[slot] = options[Math.floor(random() * options.length)]!;
   }
   for (const channel of TINT_CHANNELS) a = setTint(a, channel, Math.floor(random() * TINTS[channel].length));
@@ -74,6 +81,16 @@ export function parseAppearance(data: unknown): Appearance {
   }
   a.created = raw.created === true;
   return a;
+}
+
+/** Puts back the default piece in every slot holding an item that is not allowed (not owned). */
+export function keepAllowed(a: Appearance, allowed: ItemFilter): Appearance {
+  const next = copyAppearance(a);
+  for (const slot of ITEM_SLOTS) {
+    const id = next.items[slot];
+    if (id !== null && !allowed(slot, id)) next.items[slot] = DEFAULT_APPEARANCE.items[slot];
+  }
+  return next;
 }
 
 /** Pieces to draw, from the lowest to the highest layer (order of LAYERS). Empty optional slots are skipped. */

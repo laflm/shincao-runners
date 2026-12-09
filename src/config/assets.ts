@@ -6,7 +6,7 @@ import { CHARACTER_SHEET } from './character';
  * what to draw, at which frame size, with which anchor and animations.
  * Images are horizontal strips: frame 0 on the left.
  */
-export type SpriteCategory = 'layer' | 'obstacle' | 'enemy' | 'projectile' | 'fx' | 'vehicle' | 'scenery' | 'background' | 'ui';
+export type SpriteCategory = 'layer' | 'obstacle' | 'enemy' | 'projectile' | 'fx' | 'vehicle' | 'pickup' | 'scenery' | 'background' | 'ui';
 
 export interface SpriteSpec {
   category: SpriteCategory;
@@ -43,12 +43,18 @@ const BASE_SPRITES = {
   'projectile.breaker': { category: 'projectile', frameWidth: 48, frameHeight: 48, frames: 2, animations: { fly: { frames: [0, 1], fps: 12 } }, anchor: [0.5, 0.5], worldSize: [0.8, 0.8], notes: 'Heavy shot of the Breaker chain (destroys obstacles).' },
   'fx.dash': { category: 'fx', frameWidth: 96, frameHeight: 160, frames: 2, animations: { dash: { frames: [0, 1], fps: 14 } }, anchor: [0.5, 1], worldSize: [1.6, 2.1], notes: 'Aura around the player during the invincible dash (transparent centre).' },
   'vehicle.car': { category: 'vehicle', frameWidth: 160, frameHeight: 144, frames: 2, animations: { drive: { frames: [0, 1], fps: 12 } }, anchor: [0.5, 1], worldSize: [1.8, 1.6], notes: 'Stolen car driven by the player, seen from behind; frames 0-1 = exhaust/wheel flicker.' },
+  'pickup.coin': { category: 'pickup', frameWidth: 48, frameHeight: 48, frames: 4, animations: { spin: { frames: [0, 1, 2, 3], fps: 10 } }, anchor: [0.5, 0.5], worldSize: [0.55, 0.55], notes: 'Shincao coin turning on itself (4 frames: face, three-quarter, edge, three-quarter). Anchor at its centre.' },
+  'pickup.magnet': { category: 'pickup', frameWidth: 64, frameHeight: 64, frames: 2, animations: { glow: { frames: [0, 1], fps: 4 } }, anchor: [0.5, 0.5], worldSize: [0.8, 0.8], notes: 'Magnet bonus floating above the road (frame 1 = glow). Also shown in the HUD.' },
+  'pickup.shield': { category: 'pickup', frameWidth: 64, frameHeight: 64, frames: 2, animations: { glow: { frames: [0, 1], fps: 4 } }, anchor: [0.5, 0.5], worldSize: [0.8, 0.8], notes: 'Shield bonus (absorbs one hit). Frame 1 = glow. Also shown in the HUD.' },
+  'pickup.doubler': { category: 'pickup', frameWidth: 64, frameHeight: 64, frames: 2, animations: { glow: { frames: [0, 1], fps: 4 } }, anchor: [0.5, 0.5], worldSize: [0.8, 0.8], notes: 'Double coins bonus ("x2"). Frame 1 = glow. Also shown in the HUD.' },
+  'fx.shield': { category: 'fx', frameWidth: 96, frameHeight: 160, frames: 2, animations: { pulse: { frames: [0, 1], fps: 6 } }, anchor: [0.5, 1], worldSize: [1.5, 2.1], notes: 'Bubble around the player while the shield bonus is on (transparent centre).' },
   'scenery.facade_a': { category: 'scenery', frameWidth: 128, frameHeight: 256, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Building front facing the camera; stretched to the building size.' },
   'scenery.facade_b': { category: 'scenery', frameWidth: 128, frameHeight: 256, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Second building front variant.' },
   'background.sky': { category: 'background', frameWidth: 360, frameHeight: 220, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Sky above the horizon, stretched to the screen width.' },
   'icon.chain_spark': { category: 'ui', frameWidth: 64, frameHeight: 64, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Icon of the Spark chain (attack button, chains screen).' },
   'icon.chain_breaker': { category: 'ui', frameWidth: 64, frameHeight: 64, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Icon of the Breaker chain.' },
   'icon.chain_phantom': { category: 'ui', frameWidth: 64, frameHeight: 64, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Icon of the Phantom chain (dash).' },
+  'icon.revive': { category: 'ui', frameWidth: 64, frameHeight: 64, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Special revive item (shop, inventory, "Continue?" screen).' },
   'ui.pursuit_icon': { category: 'ui', frameWidth: 64, frameHeight: 64, frames: 1, animations: still, anchor: [0, 0], worldSize: null, notes: 'Icon next to the pursuit gauge.' },
 } satisfies Record<string, SpriteSpec>;
 

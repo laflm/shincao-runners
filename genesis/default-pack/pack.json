@@ -84,6 +84,31 @@
       "frameWidth": 160,
       "frameHeight": 144
     },
+    "pickup.coin": {
+      "file": "pickup_coin.png",
+      "frameWidth": 48,
+      "frameHeight": 48
+    },
+    "pickup.magnet": {
+      "file": "pickup_magnet.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "pickup.shield": {
+      "file": "pickup_shield.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "pickup.doubler": {
+      "file": "pickup_doubler.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "fx.shield": {
+      "file": "fx_shield.png",
+      "frameWidth": 96,
+      "frameHeight": 160
+    },
     "scenery.facade_a": {
       "file": "scenery_facade_a.png",
       "frameWidth": 128,
@@ -111,6 +136,11 @@
     },
     "icon.chain_phantom": {
       "file": "icon_chain_phantom.png",
+      "frameWidth": 64,
+      "frameHeight": 64
+    },
+    "icon.revive": {
+      "file": "icon_revive.png",
       "frameWidth": 64,
       "frameHeight": 64
     },

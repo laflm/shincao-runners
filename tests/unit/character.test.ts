@@ -85,9 +85,14 @@ describe('appearance', () => {
     expect(parseAppearance('nonsense')).toEqual(DEFAULT_APPEARANCE);
     // Profiles saved before step 5 get the default look, to be created at the next launch.
     const old = parseProfile(JSON.stringify({ coins: 10, equipped: 'phantom' }));
-    expect([old.appearance.created, old.equipped]).toEqual([false, 'phantom']);
-    const kept = parseProfile(JSON.stringify({ appearance: { ...DEFAULT_APPEARANCE, items: { ...DEFAULT_APPEARANCE.items, shoes: 'boots' }, created: true } }));
-    expect([kept.appearance.items.shoes, kept.appearance.created]).toEqual(['boots', true]);
+    expect([old.appearance.created, old.equipped]).toEqual([false, 'spark']);
+    // Before step 6 every piece was free to try: an old save keeps only the free pieces.
+    const look = { ...DEFAULT_APPEARANCE, items: { ...DEFAULT_APPEARANCE.items, shoes: 'boots', hair: 'afro' }, created: true };
+    const oldLook = parseProfile(JSON.stringify({ appearance: look }));
+    expect([oldLook.appearance.items.shoes, oldLook.appearance.items.hair, oldLook.appearance.created]).toEqual(['sneakers', 'afro', true]);
+    // Current saves keep a bought piece.
+    const kept = parseProfile(JSON.stringify({ version: 2, appearance: look, owned: { chains: [], items: ['shoes.boots'] } }));
+    expect([kept.appearance.items.shoes, kept.owned.items]).toEqual(['boots', ['shoes.boots']]);
   });
   it('a random look is always valid', () => {
     const rng = createRng(4);
