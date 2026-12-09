@@ -70,7 +70,7 @@ export function createRaceUi(root: HTMLElement, callbacks: RaceUiCallbacks) {
     const n = race.players.length;
     const mine = race.players[me]!;
     const lead = leader(race);
-    const key = `${phase}|${Math.ceil(countdown)}|${position(race, me)}|${race.players.map((p) => p.role + p.hitsOnLeader).join()}|${lead?.id}|${mine.state.car.active}`;
+    const key = `${phase}|${Math.ceil(countdown)}|${position(race, me)}|${race.players.map((p) => p.role + p.hitsOnLeader).join()}|${lead?.id}|${mine.state.car.active}|${Math.ceil(race.lastStand)}`;
     if (key === shown) return;
     shown = key;
     place.textContent = `${t('place')} ${position(race, me)}/${n}`;
@@ -80,11 +80,14 @@ export function createRaceUi(root: HTMLElement, callbacks: RaceUiCallbacks) {
       const row = el('div', `race-row ${p.role}${p.id === me ? ' me' : ''}`, board);
       row.style.borderColor = hex(p.color);
       el('span', 'race-dot', row).style.background = hex(p.color);
-      el('span', '', row, `${position(race, p.id)}. ${p.id === me ? t('you') : p.name}${p.role === 'system' ? ` · ${t('systemPlayer')}` : ''}${p === lead ? ' ★' : ''}`);
+      el('span', '', row, `${position(race, p.id)}. ${p.id === me ? t('you') : p.name}${p.role === 'system' ? ` · ${t('systemPlayer')}` : p.role === 'out' ? ` · ${t('caughtShort')}` : ''}${p === lead ? ' ★' : ''}`);
     }
     el('div', 'race-left', board, t('runnersLeft', runners(race).length));
+    // Last runner: seconds left for the System players to catch him.
+    if (race.lastStand > 0) el('div', 'race-timer', board, t('lastStand', Math.ceil(race.lastStand)));
     banner.hidden = false;
     if (mine.role === 'system') banner.textContent = t('youAreSystem');
+    else if (mine.role === 'out') banner.textContent = t('caughtWait');
     else if (!mine.state.car.active && phase !== 'over') banner.textContent = t('findCar');
     else banner.hidden = true;
     count.hidden = phase !== 'countdown';
@@ -102,7 +105,8 @@ export function createRaceUi(root: HTMLElement, callbacks: RaceUiCallbacks) {
       row.dataset['player'] = String(id);
       row.style.borderLeft = `6px solid ${hex(p.color)}`;
       el('span', '', row, `${race.ranking!.indexOf(id) + 1}. ${id === me ? t('you') : p.name}`);
-      const extra = [p.hitsOnLeader > 0 ? t('placesGained', p.hitsOnLeader) : '', race.leaderBonus === id ? t('leaderBonus') : ''].filter(Boolean).join(' · ');
+      const escaped = race.timedOut && race.ranking![0] === id && p.role === 'runner';
+      const extra = [escaped ? t('escaped') : '', p.hitsOnLeader > 0 ? t('placesGained', p.hitsOnLeader) : '', race.leaderBonus === id ? t('leaderBonus') : ''].filter(Boolean).join(' · ');
       el('strong', '', row, extra || String(raceReward(race, id).placeCoins));
     }
     const total = coins.picked + coins.place + coins.bonus;

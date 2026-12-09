@@ -39,6 +39,10 @@ button { pointer-events: auto; font: inherit; color: inherit; background: #1c183
 .gauge-bar { position: relative; height: 12px; border-radius: 6px; background: #0d0a1fcc; border: 1px solid #ffffff33; overflow: hidden; }
 .gauge-fill { height: 100%; width: 30%; background: var(--neon); transition: width .2s linear; }
 .gauge-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffffff55; }
+/* Multiplayer: one pin per runner on the shared System gauge (src/ui/hud.ts setGaugeMarkers). */
+.gauge-pins { position: absolute; inset: 0; }
+.gauge-pin { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -2px; border-radius: 2px; box-shadow: 0 0 0 1px #0d0a1f; transition: left .2s linear; }
+.gauge-pin.me { width: 7px; margin-left: -3px; box-shadow: 0 0 0 1px #fff; }
 .gauge[data-level='warning'] .gauge-fill { background: #ffd34d; }
 .gauge[data-level='danger'] .gauge-fill { background: var(--danger); animation: blink .5s infinite alternate; }
 @keyframes blink { to { opacity: .45; } }
@@ -195,6 +199,8 @@ button { pointer-events: auto; font: inherit; color: inherit; background: #1c183
 .race-row.system { color: #ff8aa0; }
 .race-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .race-left { font-size: 12px; opacity: .8; text-align: right; }
+.race-row.out { opacity: .55; }
+.race-timer { white-space: nowrap; font-size: 15px; font-weight: 900; color: var(--danger); text-align: right; text-shadow: 0 2px 4px #000; }
 .race-banner { position: absolute; left: 50%; transform: translateX(-50%); top: 34%; width: 86%; max-width: 360px; padding: 10px 14px; border-radius: 12px;
   background: #0d0a1fdd; border: 2px solid var(--danger); text-align: center; font-weight: 800; font-size: 15px; }
 .race-banner[hidden] { display: none; }

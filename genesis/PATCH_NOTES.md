@@ -126,3 +126,40 @@ Copy the exported files into `public/assets/pack/` of the game repository, then 
 - `multiplayer.bots.freezePerSecond` is now 0.06 (was 0.12): controls come twice as often.
 - GENESIS Engine should: show `controls` as 4 sliders, and offer `jumpKinds` / `slideKinds` as multi-selects of obstacles.
 - No sprite change.
+
+## Fewer coins, spread with speed, coins on obstacles (adapter still version 3, fields only added)
+- `pickupSettings.coinTrailChance` 0.25 (was 0.45), `maxCoinsPerTrail` 4 (was 6), `coinSpacing` 2.4 (was 1.6).
+- New `pickupSettings` fields (numbers): `coinSpacingTime` (seconds at the running speed between two coins: trails spread out as the game speeds up), `obstacleCoinChance` (0..1), `coinAboveJump`, `coinUnderSlide` (heights).
+- Coins can now float above jump obstacles (barrier, cone) and lie under slide obstacles (sign). No sprite change: `pickup.coin` is drawn at the coin's own height.
+
+## Wider coin trails, trails through obstacles, every-lane trails (adapter still version 3, fields only added)
+- `pickupSettings.coinSpacing` 4.8 (was 2.4) and `coinSpacingTime` 0.44 (was 0.22): coins twice as far apart.
+- New `pickupSettings` fields: `throughTrailChance` (0..1: a trail running through a jump/slide obstacle), `throughCoins` (coins before and after it), `allLanesTrailChance` (0..1: rare trail in every lane at once), `allLanesItemChance` (0..1: a bonus at the end of each of those trails).
+- No sprite change.
+
+## 2K pictures (adapter still version 3, fields only added)
+- The game now draws at the screen's real density up to 2K portrait (1440 × 2560 real pixels).
+- `adapter.json > pack.render2K`: `{ width: 1440, height: 2560, maxTextureSize: 4096, characterMaxFrameHeight: 1024, templates: "genesis/default-pack-2k/" }`.
+- `adapter.json > sprites[].size2K` and `character.size2K`: `{ frameWidth, frameHeight, columns }` = frame size for a sharp picture on a 2K screen (character pieces 524 × 872, obstacles about 900 px, sky 1440 × 880, icons 256). `frameWidth`/`frameHeight` stay the catalog size.
+- New optional pack.json field per sprite: `columns` (frames per row). Big sheets wrap onto rows, frame 0 top left, left to right then top to bottom. Without `columns`: one horizontal strip, as before.
+- New folder `genesis/default-pack-2k/`: every template at its `size2K`, with a pack.json that has the frame sizes and `columns`.
+- The character is composed at the size of its sharpest piece (capped at 1024 px tall).
+
+## Changes needed in GENESIS Engine (2K)
+- Offer "2K" as a canvas size: new picture = `size2K` (frame size) laid out on `size2K.columns` frames per row.
+- Read and write `columns` in pack.json; animation preview: frame `f` is at column `f % columns`, row `floor(f / columns)`.
+- Keep any sheet under `render2K.maxTextureSize` (4096 px) wide and tall: wrap onto rows instead of one long strip.
+- Optional: "upscale to 2K" on an existing small picture (redraw recommended, upscaling only smooths it).
+
+## Multiplayer: one System for everybody, last runner clock (adapter still version 3, fields only added)
+- New field `multiplayer.rules.sharedSystem` (boolean, true): ONE System chases every runner; each runner's gauge is his distance to it, on the same scale for everybody. The HUD shows one pin per runner on the gauge (player colours from `multiplayer.colors`).
+- New object `multiplayer.sharedSystem` (numbers): `fullGap`, `catchUp`, `catchUpGrowth`, `setbackScale`, `setbackSpeed`, `hitCredit`, `lastStandTime` (seconds to catch the last runner, 15; 0 = no limit).
+- Caught players now wait with the System (drawn as a faded `vehicle.system_car`) and become System players only when one runner is left.
+- New texts (5 languages): `caughtShort`, `caughtWait`, `lastStand` (`{value}` = seconds), `escaped`; `mpRules` rewritten.
+- GENESIS Engine should: show `multiplayer.sharedSystem` as a group of sliders; no sprite change.
+
+## Shared System at the leader's pace (adapter still version 3, fields only added)
+- The System runs at the same speed for everybody: the running pace of the runner in front; when he drives, it takes his car boost `multiplayer.sharedSystem.carDelay` seconds later (new fields `followCarBoost` boolean, `carDelay` number).
+- `catchUp`, `catchUpGrowth` now start after `catchUpAfter` seconds (new field, 120); `setbackScale` is now 0 (a hit only slows the runner down).
+- New vehicle fields `smashSlow` (speed factor, car 0.8) and `smashSlowTime` (seconds, car 1): driving through an obstacle slows the vehicle down for a moment (multiplayer races only).
+- No sprite or text change.

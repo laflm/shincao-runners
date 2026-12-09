@@ -2,6 +2,7 @@
 //   genesis/adapter.json              what GENESIS Engine can edit (keys, frames, anchors, animations, palette)
 //   genesis/default-pack/pack.json    complete pack listing every sprite
 //   genesis/default-pack/*.png        placeholders at the exact frame sizes (templates to redraw)
+//   genesis/default-pack-2k/          the same templates at their 2K size (size2K), big sheets on rows ("columns")
 //   genesis/default-content.json      every game value (content pack form): GENESIS Engine starts from it
 // Usage: npm run genesis   (or: node tools/export-genesis.mjs <build folder>)
 import { createRequire } from 'node:module';
@@ -17,6 +18,7 @@ const page = await browser.newPage();
 await page.goto(`${url}/?bot=1&pack=none&content=none&obstacles=0`);
 await page.waitForFunction(() => window.__shincao);
 const { adapter, manifest, content, files } = await page.evaluate(() => window.__shincao.genesisExport());
+const pack2K = await page.evaluate(() => window.__shincao.genesisExport2K());
 await browser.close();
 server.close();
 
@@ -28,4 +30,10 @@ await writeFile('genesis/default-content.json', `${JSON.stringify(content, null,
 for (const [name, dataUrl] of Object.entries(files)) {
   await writeFile(`genesis/default-pack/${name}`, Buffer.from(dataUrl.split(',')[1], 'base64'));
 }
-console.log(`genesis/: adapter.json (v${adapter.version}) + default-content.json + ${Object.keys(files).length} PNG templates`);
+await rm('genesis/default-pack-2k', { recursive: true, force: true });
+await mkdir('genesis/default-pack-2k', { recursive: true });
+await writeFile('genesis/default-pack-2k/pack.json', `${JSON.stringify(pack2K.manifest, null, 2)}\n`);
+for (const [name, dataUrl] of Object.entries(pack2K.files)) {
+  await writeFile(`genesis/default-pack-2k/${name}`, Buffer.from(dataUrl.split(',')[1], 'base64'));
+}
+console.log(`genesis/: adapter.json (v${adapter.version}) + default-content.json + ${Object.keys(files).length} PNG templates (+ 2K templates in default-pack-2k/)`);

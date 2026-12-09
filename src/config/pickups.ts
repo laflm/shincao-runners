@@ -51,10 +51,33 @@ export const PICKUP_SETTINGS = {
   /** Pickups alive at the same time (object pool). */
   poolSize: 64,
   /** Chance that the gap after a row gets a trail of coins in its free lane. */
-  coinTrailChance: 0.45,
-  /** Distance between two coins of a trail (world units) and most coins in one trail. */
-  coinSpacing: 1.6,
-  maxCoinsPerTrail: 6,
+  coinTrailChance: 0.25,
+  /**
+   * Distance between two coins of a trail: `coinSpacingTime` seconds at the running speed, never less than
+   * `coinSpacing` world units. So the coins spread out as the game speeds up.
+   */
+  coinSpacing: 4.8,
+  coinSpacingTime: 0.44,
+  /** Most coins in one trail. */
+  maxCoinsPerTrail: 4,
+  /**
+   * Coins on obstacles (0 = never): chance that something to jump over gets a coin above it, and something to
+   * slide under gets a coin below it. The player picks it up by jumping / sliding at the right time.
+   * Heights: `coinAboveJump` over the obstacle's top, `coinUnderSlide` above the road.
+   */
+  obstacleCoinChance: 0.2,
+  coinAboveJump: 0.6,
+  coinUnderSlide: 0.4,
+  /**
+   * Trails through an obstacle (0 = never): chance that something to jump over / slide under gets a trail of
+   * coins that runs through it: up to `throughCoins` coins before it, one above / under it, up to `throughCoins` after.
+   */
+  throughTrailChance: 0.15,
+  throughCoins: 2,
+  /** Rare: chance that a gap gets a trail of the same length in EVERY lane at once (0 = never). */
+  allLanesTrailChance: 0.04,
+  /** Rarer: when every lane has a trail, chance that a bonus ends each of them. */
+  allLanesItemChance: 0.3,
   /** Coins keep this far from the rows before and after them (world units). */
   coinMargin: 1.2,
   /** Chance that a row's gap gets a bonus instead of coins. */

@@ -1,9 +1,10 @@
 import { applyPalette, applySprites, fetchManifest, type PackReport } from './assets/pack-loader';
+import { frameRect, pixelRatio } from './assets/resolution';
 import { createPlaceholderStore } from './assets/placeholders';
 import { attackReadiness } from './chains/attack';
 import { keepAllowed, layerStack, randomAppearance } from './character/appearance';
 import { composeCharacter } from './character/compose';
-import { CHARACTER_SETTINGS, type Appearance, type ItemSlot } from './config/character';
+import { CHARACTER_SETTINGS, CHARACTER_SHEET, type Appearance, type ItemSlot } from './config/character';
 import { CHAIN_IDS, chainDef, isChainId, type ChainId } from './config/chains';
 import { SHOP } from './config/economy';
 import { INTRO } from './config/intro';
@@ -35,6 +36,8 @@ import { createIntroPanel } from './ui/intro-panel';
 import { createShopPanel } from './ui/shop-panel';
 import { createRaceUi } from './ui/race-ui';
 import { RaceMode } from './multiplayer/race-mode';
+import { gaugeMarkers } from './multiplayer/shared-system';
+import { MULTIPLAYER } from './config/multiplayer';
 import { rivalViews } from './render/draw-rivals';
 import type { OtherPlayer } from './render/draw-entities';
 import { createCamera, fitViewport, type Viewport } from './world/projection';
@@ -238,7 +241,7 @@ export async function startApp(): Promise<void> {
     view.height = fit.height;
     stage.style.width = `${fit.cssWidth}px`;
     stage.style.height = `${fit.cssHeight}px`;
-    const ratio = Math.min(window.devicePixelRatio || 1, RENDER.maxPixelRatio);
+    const ratio = pixelRatio(fit.cssWidth, fit.cssHeight, window.devicePixelRatio);
     renderer.resize(fit.width, fit.height, fit.cssWidth, fit.cssHeight, ratio);
   };
   window.addEventListener('resize', resize);
@@ -285,6 +288,7 @@ export async function startApp(): Promise<void> {
     hud.setPhase(session.phase, state.distance);
     hud.setDistance(state.distance);
     hud.setGauge(state.pursuit.gauge);
+    hud.setGaugeMarkers(null);
     hud.setFuel(state.car);
     hud.setRunCoins(state.stats.coins);
     hud.setBonuses(state.bonuses);
@@ -318,13 +322,15 @@ export async function startApp(): Promise<void> {
     renderer.render(list);
     hud.setPhase(s.phase === 'paused' ? 'paused' : 'running', state.distance);
     hud.setDistance(state.distance);
-    hud.setGauge(me.role === 'system' ? 0 : state.pursuit.gauge);
+    hud.setGauge(me.role === 'runner' ? state.pursuit.gauge : 0);
+    // One System for everybody: every runner's place on the gauge.
+    hud.setGaugeMarkers(MULTIPLAYER.rules.sharedSystem ? gaugeMarkers(s.race).map((m) => ({ ...m, me: m.id === me.id })) : null);
     hud.setFuel(noFuel as never); // race rule: the car is kept, no fuel gauge
     hud.setRunCoins(state.stats.coins);
     hud.setBonuses(state.bonuses);
     hud.setTutorial('');
     // A System player only steers: no chain attack.
-    hud.attack.setVisible(me.role !== 'system');
+    hud.attack.setVisible(me.role === 'runner');
     hud.attack.setCooldown(attackReadiness(state), state.attack.cooldown);
   };
   requestAnimationFrame(frame);
@@ -333,7 +339,7 @@ export async function startApp(): Promise<void> {
   if (params.has('bot')) {
     const { autopilot } = await import('./dev/autopilot');
     const { botActions } = await import('./multiplayer/bots');
-    const { exportGenesis } = await import('./engine-adapter/export');
+    const { exportGenesis, exportGenesis2K } = await import('./engine-adapter/export');
     Object.assign(window, {
       __shincao: {
         snapshot: () => ({ phase: session.phase, renderer: renderer.name, ...structuredClone(session.state) }),
@@ -352,12 +358,20 @@ export async function startApp(): Promise<void> {
         /** Colour [r, g, b, a] of the composed character at (x, y) of a frame. */
         characterPixel: (frame: number, x: number, y: number) => {
           const c = store.character.image as HTMLCanvasElement;
-          return [...c.getContext('2d')!.getImageData(frame * store.character.frameWidth + x, y, 1, 1).data];
+          // x, y in catalog pixels (CHARACTER_SHEET grid), whatever the composed resolution.
+          const [sx, sy, sw, sh] = frameRect(store.character, frame);
+          const px = Math.floor((x * sw) / CHARACTER_SHEET.frameWidth);
+          const py = Math.floor((y * sh) / CHARACTER_SHEET.frameHeight);
+          return [...c.getContext('2d')!.getImageData(sx + px, sy + py, 1, 1).data];
         },
         assets: () => ({ origins: store.origins(), report }),
+        /** Size and layout of the composed character sheet (2K pieces give a 2K character). */
+        characterSheet: () => ({ frameWidth: store.character.frameWidth, frameHeight: store.character.frameHeight, columns: store.character.columns }),
         /** Camera used this frame (blend 0 = run view, 1 = drive view) and the view size. */
         camera: () => ({ ...view.cam, width: view.width, height: view.height }),
         genesisExport: exportGenesis,
+        /** 2K templates (pack.json + PNG at size2K), written by tools/export-genesis.mjs. */
+        genesisExport2K: exportGenesis2K,
         /** Multiplayer race now (null in solo). */
         race: () => {
           const s = raceMode.session;

@@ -1,4 +1,5 @@
 import type { DrawList } from '../draw-list';
+import { frameRect } from '../../assets/resolution';
 import type { Renderer } from './renderer';
 
 export function createCanvasRenderer(canvas: HTMLCanvasElement): Renderer {
@@ -26,8 +27,8 @@ export function createCanvasRenderer(canvas: HTMLCanvasElement): Renderer {
         context.globalAlpha = alpha;
         if (kind === 'sprite') {
           if (!asset || !asset.image || p[2]! <= 0 || p[3]! <= 0) continue;
-          const sx = p[4]! * asset.frameWidth;
-          context.drawImage(asset.image, sx, 0, asset.frameWidth, asset.frameHeight, p[0]!, p[1]!, p[2]!, p[3]!);
+          const [sx, sy, sw, sh] = frameRect(asset, p[4]!);
+          context.drawImage(asset.image, sx, sy, sw, sh, p[0]!, p[1]!, p[2]!, p[3]!);
           continue;
         }
         context.fillStyle = css(color);

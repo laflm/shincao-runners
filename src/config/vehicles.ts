@@ -36,12 +36,15 @@ export interface VehicleDef {
    * so rows to jump over or slide under (src/config/pacing.ts) would be impossible otherwise. [] = they wreck it.
    */
   smashes: ('jump' | 'slide')[];
+  /** Multiplayer race (shared System): driving through one of those = speed × smashSlow for smashSlowTime seconds (1 = no slow-down). */
+  smashSlow: number;
+  smashSlowTime: number;
 }
 
 export const VEHICLES = {
-  car: { driveSprite: 'vehicle.car', fuel: 6, fuelPerLevel: 1, speedBoost: 8, boostPerLevel: 1.5, maxLevel: 5, upgradeCosts: [400, 800, 1600, 3200], pushBackOnSteal: 15, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25, shop: true, smashes: ['jump', 'slide'] },
+  car: { driveSprite: 'vehicle.car', fuel: 6, fuelPerLevel: 1, speedBoost: 8, boostPerLevel: 1.5, maxLevel: 5, upgradeCosts: [400, 800, 1600, 3200], pushBackOnSteal: 15, exitProtection: 1, wreckPenalty: 0, lowFuel: 0.25, shop: true, smashes: ['jump', 'slide'], smashSlow: 0.8, smashSlowTime: 1 },
   /** Black and red car of the System players in a multiplayer race (never parked, never sold). */
-  system: { driveSprite: 'vehicle.system_car', fuel: 0, fuelPerLevel: 0, speedBoost: 0, boostPerLevel: 0, maxLevel: 1, upgradeCosts: [], pushBackOnSteal: 0, exitProtection: 0, wreckPenalty: 0, lowFuel: 0, shop: false, smashes: ['jump', 'slide'] },
+  system: { driveSprite: 'vehicle.system_car', fuel: 0, fuelPerLevel: 0, speedBoost: 0, boostPerLevel: 0, maxLevel: 1, upgradeCosts: [], pushBackOnSteal: 0, exitProtection: 0, wreckPenalty: 0, lowFuel: 0, shop: false, smashes: ['jump', 'slide'], smashSlow: 1, smashSlowTime: 0 },
 } satisfies Record<string, VehicleDef>;
 
 export type VehicleId = keyof typeof VEHICLES;

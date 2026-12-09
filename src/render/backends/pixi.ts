@@ -1,5 +1,7 @@
 import { Application, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
+import { frameRect } from '../../assets/resolution';
 import type { SpriteAsset } from '../../assets/store';
+import { RENDER } from '../../config/render';
 import type { DrawList } from '../draw-list';
 import type { Renderer } from './renderer';
 
@@ -15,14 +17,29 @@ export async function createPixiRenderer(canvas: HTMLCanvasElement): Promise<Ren
   const graphicsPool: Graphics[] = [];
   const spritePool: Sprite[] = [];
   const textures = new Map<SpriteAsset, Texture[]>();
+  const sources = new Map<CanvasImageSource, Texture>();
+  /** One texture source per picture (a sheet is uploaded once), with mipmaps for smooth downscaling. */
+  const sourceOf = (image: CanvasImageSource): Texture => {
+    let base = sources.get(image);
+    if (!base) {
+      base = Texture.from(image as HTMLCanvasElement);
+      if (RENDER.mipmaps) {
+        base.source.autoGenerateMipmaps = true;
+        base.source.update();
+      }
+      sources.set(image, base);
+    }
+    return base;
+  };
 
   const frameTexture = (asset: SpriteAsset, frame: number): Texture => {
     let frames = textures.get(asset);
     if (!frames) textures.set(asset, (frames = []));
     let texture = frames[frame];
     if (!texture) {
-      const base = Texture.from(asset.image as HTMLCanvasElement);
-      texture = new Texture({ source: base.source, frame: new Rectangle(frame * asset.frameWidth, 0, asset.frameWidth, asset.frameHeight) });
+      const base = sourceOf(asset.image);
+      const [x, y, w, h] = frameRect(asset, frame);
+      texture = new Texture({ source: base.source, frame: new Rectangle(x, y, w, h) });
       frames[frame] = texture;
     }
     return texture;

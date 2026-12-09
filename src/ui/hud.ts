@@ -51,6 +51,9 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
   const bar = element('div', 'gauge-bar', gaugeBody);
   const fill = element('div', 'gauge-fill', bar);
   for (const mark of [PURSUIT.warning, PURSUIT.danger]) element('div', 'gauge-mark', bar).style.left = `${(mark / PURSUIT.max) * 100}%`;
+  // Multiplayer: where every runner is on the shared System gauge (one coloured pin per runner).
+  const pins = element('div', 'gauge-pins', bar);
+  let shownPins = '';
   // Fuel gauge of the stolen vehicle (it is the ride timer). Only shown while driving.
   const fuel = element('div', 'fuel', root);
   const fuelLabel = element('div', 'fuel-label', fuel);
@@ -175,6 +178,19 @@ export function createHud(root: HTMLElement, callbacks: HudCallbacks, store: Ass
       const level = pursuitLevel(value);
       gauge.dataset['level'] = level;
       root.dataset['level'] = level;
+    },
+    /** Pins of the runners on the shared gauge (race), or null to hide them (solo). */
+    setGaugeMarkers(markers: ReadonlyArray<{ id: number; gauge: number; color: number; me: boolean }> | null) {
+      const key = markers ? markers.map((m) => `${m.id}:${Math.round(m.gauge)}:${m.me}`).join() : '';
+      if (key === shownPins) return;
+      shownPins = key;
+      pins.replaceChildren();
+      for (const m of markers ?? []) {
+        const pin = element('div', `gauge-pin${m.me ? ' me' : ''}`, pins);
+        pin.dataset['player'] = String(m.id);
+        pin.style.left = `${(Math.min(m.gauge, PURSUIT.max) / PURSUIT.max) * 100}%`;
+        pin.style.background = `#${m.color.toString(16).padStart(6, '0')}`;
+      }
     },
     setFuel(car: VehicleState) {
       fuel.hidden = !car.active;

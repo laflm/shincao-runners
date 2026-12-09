@@ -1,4 +1,5 @@
 import { SPRITE_KEYS, spriteSpec, type SpriteKey } from '../config/assets';
+import { frameRect, gridColumns, gridRows } from './resolution';
 import { ENEMIES } from '../config/enemies';
 import { OBSTACLES } from '../config/obstacles';
 import { THEME } from '../config/theme';
@@ -196,17 +197,32 @@ const generic: Painter = (g, frame, w, h) => {
   g.fillText(String(frame), 4, h / 2);
 };
 
-export function paintPlaceholder(key: SpriteKey): HTMLCanvasElement {
+/** Size of a painted placeholder sheet: frame size and frames per row. */
+export interface SheetSize { frameWidth: number; frameHeight: number; columns: number }
+
+/** Catalog size of a sprite, laid out to stay under RENDER.maxTextureSize. */
+export const catalogSize = (key: SpriteKey): SheetSize => {
+  const s = spriteSpec(key);
+  return { frameWidth: s.frameWidth, frameHeight: s.frameHeight, columns: gridColumns(s.frameWidth, s.frames) };
+};
+
+/**
+ * Paints a placeholder sheet. `size` defaults to the catalog size; a bigger size (e.g. size2K for the 2K
+ * templates) paints the same drawing scaled up, so it stays sharp.
+ */
+export function paintPlaceholder(key: SpriteKey, size: SheetSize = catalogSize(key)): HTMLCanvasElement {
   const s = spriteSpec(key);
   const canvas = document.createElement('canvas');
-  canvas.width = s.frameWidth * s.frames;
-  canvas.height = s.frameHeight;
+  canvas.width = size.frameWidth * Math.min(size.columns, s.frames);
+  canvas.height = size.frameHeight * gridRows(s.frames, size.columns);
   const g = canvas.getContext('2d')!;
   const paint = painters[key] ?? generic;
   for (let f = 0; f < s.frames; f += 1) {
+    const [x, y] = frameRect(size, f);
     g.save();
-    g.translate(f * s.frameWidth, 0);
-    g.beginPath(); g.rect(0, 0, s.frameWidth, s.frameHeight); g.clip();
+    g.translate(x, y);
+    g.beginPath(); g.rect(0, 0, size.frameWidth, size.frameHeight); g.clip();
+    g.scale(size.frameWidth / s.frameWidth, size.frameHeight / s.frameHeight);
     paint(g, f, s.frameWidth, s.frameHeight);
     g.restore();
   }
@@ -217,7 +233,8 @@ export function createPlaceholderStore(): AssetStore {
   const map = new Map<SpriteKey, SpriteAsset>();
   for (const key of SPRITE_KEYS) {
     const s = spriteSpec(key);
-    map.set(key, { key, image: paintPlaceholder(key), frameWidth: s.frameWidth, frameHeight: s.frameHeight, frames: s.frames, origin: 'placeholder' });
+    const size = catalogSize(key);
+    map.set(key, { key, image: paintPlaceholder(key, size), frameWidth: s.frameWidth, frameHeight: s.frameHeight, frames: s.frames, columns: size.columns, origin: 'placeholder' });
   }
   return new AssetStore(map);
 }

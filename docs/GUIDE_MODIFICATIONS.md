@@ -37,6 +37,8 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Which config GENESIS Engine can edit (content pack) | `src/content/sections.ts`, rules in `src/content/rules.ts` |
 | Content pack file read at start-up | `src/config/content.ts`, `public/content/content.json` |
 | Multiplayer race: players, lanes, contacts, System players, rewards, bots | `src/config/multiplayer.ts` |
+| Multiplayer: the ONE System chasing everybody (shared gauge, last runner clock) | `src/config/multiplayer.ts` (`sharedSystem`), logic in `src/multiplayer/shared-system.ts` |
+| Multiplayer: pins of the runners on the gauge | `src/ui/hud.ts` (`setGaugeMarkers`), `src/ui/styles.css` (`.gauge-pin`) |
 | Multiplayer screens (setup, place, players, results) | `src/ui/race-ui.ts`, `src/ui/styles.css` (`.race-*`) |
 | Intro story at the first launch | `src/config/intro.ts`, texts `intro_*` |
 | Guided first run (tutorial) | `src/config/tutorial.ts`, logic in `src/run-flow/tutorial.ts` |
@@ -48,6 +50,7 @@ All tunable values are in `src/config/`. After any change run `npm test`, then `
 | Character placeholder drawings | `src/assets/character-placeholders.ts` |
 | Every picture: keys, frame sizes, anchors, animations | `src/config/assets.ts` |
 | Graphics pack (GENESIS Engine) | `public/assets/pack/`, `src/config/pack.ts` |
+| Resolution: 2K limit, texture size, character sharpness | `src/config/render.ts`, helpers in `src/assets/resolution.ts` |
 | Renderer, FPS display | `src/config/render.ts` |
 | Simulation step, default seed | `src/config/simulation.ts` |
 | Texts | `src/i18n/locales/*.ts` |
@@ -71,7 +74,35 @@ Minimal `public/assets/pack/pack.json` replacing only the barrier and the road c
   "sprites": { "obstacle.barrier": { "file": "obstacle_barrier.png" } }
 }
 ```
-Rules: PNG in a horizontal strip (frame 0 on the left), as many frames as `frames` in the catalog. Any resolution works; keep the frame proportions. To try a pack elsewhere: `?pack=https://.../pack.json`; `?pack=none` shows the placeholders.
+Rules: PNG in a horizontal strip (frame 0 on the left), as many frames as `frames` in the catalog. Any resolution works, up to 2K (see "2K pictures" below); keep the frame proportions. To try a pack elsewhere: `?pack=https://.../pack.json`; `?pack=none` shows the placeholders.
+
+### 2K pictures (sharp on a 1440 × 2560 screen)
+The game draws at the screen's real density, up to 2K portrait (1440 × 2560 real pixels). Pictures can be made at that size:
+1. `npm run genesis` also writes `genesis/default-pack-2k/`: every template at its 2K size, with its `pack.json`.
+   The 2K size of each sprite is `size2K` in `genesis/adapter.json` (character pieces: 524 × 872 per frame).
+2. Draw over these files and export them with their `pack.json` into `public/assets/pack/`, as usual.
+3. Big sheets do not fit in one strip (12 frames × 524 px = 6288 px, more than a phone texture). They wrap onto rows:
+   `"columns": 7` in pack.json = 7 frames per row, frame 0 top left, left to right then top to bottom.
+   ```json
+   "layer.body.base": { "file": "layer_body_base.png", "frameWidth": 524, "frameHeight": 872, "columns": 7 }
+   ```
+   Without `columns`, the picture is read as one strip (old packs work unchanged).
+4. The character is composed at the size of its sharpest piece (2K pieces give a 2K character), capped by
+   `characterMaxFrameHeight`. Small and 2K pieces can be mixed: small ones are scaled up.
+
+Settings in `src/config/render.ts`:
+```ts
+maxRenderWidth: 1440,          // most real pixels drawn (width); 1080 = Full HD, lighter on old phones
+maxRenderHeight: 2560,
+maxTextureSize: 4096,          // widest sheet before wrapping onto rows (4096 works on every phone)
+characterMaxFrameHeight: 1024, // sharpest composed character; 512 saves memory
+mipmaps: true,                 // smoother big pictures drawn small (PixiJS)
+```
+Example: limit the game to Full HD. `maxRenderWidth: 1080, maxRenderHeight: 1920`. Then run `npm run genesis`:
+`size2K` and the 2K templates follow (they are computed from these numbers and the camera in `src/config/camera.ts`).
+
+Memory: one 2K character piece is about 25 MB once decoded (3668 × 1744 pixels). A full 2K pack of every
+outfit is heavy on small phones; redraw in 2K the pictures seen the most (character, obstacles), keep the rest smaller.
 
 ### Add a new picture
 1. Add a key in `src/config/assets.ts` (size, frames, anchor, worldSize, notes).
@@ -239,10 +270,24 @@ Unit tests check the timing and the kinds of controls (`tests/unit/views-vehicle
 ### Change the coins on the road
 `src/config/pickups.ts`:
 ```ts
-coinTrailChance: 0.35,  // share of gaps with a trail of coins (1 = every gap; was 0.75)
-coinSpacing: 1.6,       // distance between two coins
-maxCoinsPerTrail: 5,    // was 8
+coinTrailChance: 0.25,   // share of gaps with a trail of coins (1 = every gap)
+coinSpacing: 4.8,        // smallest distance between two coins of a trail (world units)
+coinSpacingTime: 0.44,   // distance between two coins = 0.44 s at the running speed: they spread out as you speed up
+maxCoinsPerTrail: 4,
+obstacleCoinChance: 0.2, // a coin above a barrier/cone (jump to get it) or under a sign (slide to get it)
+coinAboveJump: 0.6,      // height of that coin over the obstacle's top
+coinUnderSlide: 0.4,     // height of the coin under a sign
+throughTrailChance: 0.15,// a trail that runs THROUGH a barrier/cone/sign: coins before, one above/under, coins after
+throughCoins: 2,         // coins before and after the obstacle in such a trail
+allLanesTrailChance: 0.04, // rare: a trail of the same length in every lane at once
+allLanesItemChance: 0.3,   // rarer: then a bonus ends each of those trails
 ```
+Examples: coins always 3 units apart whatever the speed: `coinSpacing: 3, coinSpacingTime: 0`.
+Every-lane trails more often, always with bonuses: `allLanesTrailChance: 0.15, allLanesItemChance: 1`.
+No trails through obstacles: `throughTrailChance: 0`.
+No coins on obstacles: `obstacleCoinChance: 0`. More coins: `coinTrailChance: 0.5, maxCoinsPerTrail: 6`.
+Code: `src/pickups/pickups.ts` (`fillGap` for trails, `coinsOnObstacles` for coins on obstacles) and
+`src/pickups/coin-patterns.ts` (`fillBandGap` for every-lane trails, `throughTrails` for trails through obstacles).
 Coin value: `PICKUPS.coin.value: 1` (example: `2` = every coin worth two).
 
 ### Change a bonus (example: magnet 12 s, shield more frequent)
@@ -370,8 +415,16 @@ Then draw `obstacle_trash.png` in the graphics pack (otherwise a labelled box is
   generated band by band (`src/world/track.ts`), so every band keeps a free lane and its own walls.
 - Race rules for every runner (`MULTIPLAYER.rules`): `paceByTime` (everybody runs at the race pace; a mistake
   slows you down, it is the only way to overtake) and `keepVehicle` (a stolen car is kept to the end: no fuel,
-  a hit slows it instead of wrecking it).
-- Caught = out: the player becomes a System player (`src/multiplayer/system-car.ts`, vehicle `system`).
+  a hit slows it instead of wrecking it), and `sharedSystem` (ONE System for everybody, see below).
+- One System for everybody (`src/multiplayer/shared-system.ts`), at the same speed for everybody: the running pace
+  of the runner in front. When he drives, the System stays on foot for `carDelay` (10 s), then takes his car boost.
+  Each runner's gauge is his distance to it, on the same scale for all (the HUD shows one pin per runner).
+  A hit slows the runner down (`PURSUIT.stumbleSpeedFactor` for `PURSUIT.hitInvulnerable` s); a car slows to
+  `VEHICLES.car.smashSlow` (80 %) for 1 s when it drives through an obstacle. So a runner without mistakes is never
+  caught, and too many obstacles = caught. After `catchUpAfter` (2 min) the System also gains very slowly.
+- Caught = out: the player waits with the System (role `out`, faded car). When ONE runner is left, every player
+  out becomes a System player (`src/multiplayer/system-car.ts`, vehicle `system`) and a clock starts
+  (`sharedSystem.lastStandTime`, 15 s): not caught in time = the race ends, he is first ("Escaped!").
 - Ranking (`src/multiplayer/ranking.ts`): last caught = 1st, then each hit of a System player on the leader
   moves that System player up one place.
 - `src/multiplayer/race-session.ts`: countdown, pause, inputs of each player (`InputSource`: local, bot;
@@ -406,6 +459,29 @@ placeRewards: [400, 200, 100, 50],   // coins per place
 ```
 Example: `speedBonus: 8` = System players catch up faster; `hitCooldown: 5` = fewer hits.
 
+### Change the shared System and the last runner clock
+```ts
+sharedSystem: {
+  fullGap: 60,          // distance System ↔ runner when the gauge is empty (smaller = tighter race)
+  followCarBoost: true, // the System takes the leader's car boost...
+  carDelay: 10,         // ...10 s after he got in the car (false above = the System never drives: cars get away)
+  catchUpAfter: 120,    // seconds before the System starts gaining on a runner without mistakes
+  catchUp: 0.1,         // then it gains this much per second...
+  catchUpGrowth: 0.002, // ...plus this, every second after that (very slow)
+  setbackScale: 0,      // extra distance per hit (0 = a hit only slows down; 1 = as hard as in solo)
+  setbackSpeed: 6,      // that extra distance is lost at most this fast (units/s)
+  hitCredit: 3,         // a player's hit counts as his catch for 3 s
+  lastStandTime: 15,    // seconds to catch the last runner; 0 = no limit
+},
+```
+How much a hit slows down: `src/config/pursuit.ts` (`stumbleSpeedFactor: 0.7`, `hitInvulnerable: 1`, solo too).
+How much a car slows down when it drives through an obstacle (races only, not solo): `src/config/vehicles.ts`
+(`smashSlow: 0.8, smashSlowTime: 1`; `smashSlow: 1` = no slow-down).
+Example: `lastStandTime: 30` gives the System players 30 s. Example: `carDelay: 5` = the System gets in a car faster.
+Example: `setbackScale: 1` = every hit also costs distance (2 to 3 hits = caught, as in solo).
+Example: `rules: { ..., sharedSystem: false }` = each runner has his own System again and players become
+System players as soon as they are caught (no clock).
+
 ### Make the bots easier or harder
 ```ts
 bots: { steerRange: 25, attacks: true, steal: true, dodgeSystem: 6, freezePerSecond: 0.06, freezeTime: 0.7 },
@@ -415,7 +491,7 @@ A control comes every 1.5 s (`src/config/pacing.ts`), so a freeze almost always 
 `steal: false` = bots never steal cars.
 
 ### Keep the solo rules in a race (for a test)
-`rules: { paceByTime: false, keepVehicle: false }`: speed follows each player's distance again (the leader gets
+`rules: { paceByTime: false, keepVehicle: false, sharedSystem: false }`: speed follows each player's distance again (the leader gets
 faster) and cars run out of fuel.
 
 ### Prepare online play

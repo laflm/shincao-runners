@@ -15,7 +15,8 @@ import { autopilot } from '../../src/dev/autopilot';
 import { computeRewards } from '../../src/economy/rewards';
 import { LOCALES } from '../../src/i18n';
 import type { MoveAction } from '../../src/input/actions';
-import { createPickupPool } from '../../src/pickups/pickups';
+import { coinSpacingAt, createPickupPool } from '../../src/pickups/pickups';
+import { SPEED } from '../../src/config/speed';
 import { memoryBackend, SharedProfile } from '../../src/profile/shared-profile';
 import { EndFlow, type EndScreensView, type ReviveOptions } from '../../src/run-flow/end-flow';
 import { applyRevive } from '../../src/run-flow/revive';
@@ -36,7 +37,7 @@ function road(): GameState {
 }
 const putPickup = (s: GameState, kind: GameState['pickups'][number]['kind'], lane: number, ahead: number) => {
   const p = s.pickups.find((x) => !x.active)!;
-  Object.assign(p, { active: true, kind, lane, z: s.distance + ahead });
+  Object.assign(p, { active: true, kind, lane, z: s.distance + ahead, y: pickupDef(kind).height });
   return p;
 };
 
@@ -60,7 +61,7 @@ describe('coins and bonuses on the road', () => {
     };
     expect(rows(true)).toEqual(rows(false));
   });
-  it('coins lie in the free lane of the empty stretch between rows, never inside a row', () => {
+  it('coins lie between rows, or above what is jumped over / under what is slid under, never inside a block', () => {
     const s = createState(21);
     let coins = 0;
     let bonuses = 0;
@@ -72,13 +73,90 @@ describe('coins and bonuses on the road', () => {
         if (pickupDef(p.kind).bonus) bonuses += 1; else coins += 1;
         for (const o of s.obstacles) {
           if (!o.active || o.lane !== p.lane || obstacleDef(o.kind).approachSpeed > 0) continue;
-          const len = obstacleDef(o.kind).length;
-          expect(p.z > o.z - 0.01 && p.z < o.z + len + 0.01).toBe(false);
+          const def = obstacleDef(o.kind);
+          const inside = p.z > o.z - 0.01 && p.z < o.z + def.length + 0.01;
+          if (!inside) continue;
+          // Inside an obstacle's span: only a coin above a jump obstacle or under a slide obstacle.
+          expect(def.avoid === 'block').toBe(false);
+          if (def.avoid === 'jump') expect(p.y).toBeGreaterThan(def.top);
+          if (def.avoid === 'slide') expect(p.y).toBeLessThan(def.bottom);
         }
       }
     }
     expect(coins).toBeGreaterThan(100);
     expect(bonuses).toBeGreaterThan(0);
+  });
+  it('coins of a trail spread out as the game speeds up', () => {
+    expect(coinSpacingAt(SPEED.start)).toBeGreaterThanOrEqual(PICKUP_SETTINGS.coinSpacing);
+    if (PICKUP_SETTINGS.coinSpacingTime > 0) expect(coinSpacingAt(SPEED.max)).toBeGreaterThan(coinSpacingAt(SPEED.start));
+  });
+  it('coins above jump obstacles and under slide obstacles appear, and jumping / sliding picks them up', () => {
+    if (PICKUP_SETTINGS.obstacleCoinChance <= 0) return;
+    // They appear on the course.
+    const s = createState(5);
+    let above = 0;
+    let under = 0;
+    for (let i = 0; i < 60 * 120 && s.distance < 2500; i += 1) {
+      s.pursuit.gauge = 0;
+      stepSimulation(s, []);
+      for (const p of s.pickups) {
+        if (!p.active || pickupDef(p.kind).bonus) continue;
+        if (p.y > PICKUPS.coin.height + 0.3) above += 1;
+        if (p.y < PICKUPS.coin.height - 0.1) under += 1;
+      }
+    }
+    expect(above > 0 && under > 0).toBe(true);
+    // A coin high above the road is picked up when jumping...
+    const j = road();
+    putPickup(j, 'coin', 1, 4).y = PICKUPS.coin.height + 1;
+    const before = j.stats.coins;
+    run(j, 0.6, ['jump']);
+    expect(j.stats.coins).toBeGreaterThan(before);
+    // ...and a coin just above the road when sliding.
+    const sl = road();
+    putPickup(sl, 'coin', 1, 4).y = 0.3;
+    run(sl, 0.6, ['slide']);
+    expect(sl.stats.coins).toBeGreaterThan(0);
+  });
+  it('rare coin trails in every lane (same length, sometimes ended by bonuses) and trails running through obstacles', () => {
+    let wide = 0;
+    let wideItems = 0;
+    let through = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const track = createTrack(seed, true);
+      const pool = createObstaclePool();
+      const enemies = createEnemyPool();
+      const pickups = createPickupPool(4);
+      while (track.nextZ < 4000) {
+        for (const o of pool) o.active = false;
+        for (const e of enemies) e.active = false;
+        for (const p of pickups) p.active = false;
+        const z = track.nextZ;
+        generateRow(track, pool, enemies, 0, pickups);
+        const coins = pickups.filter((p) => p.active && p.kind === 'coin');
+        // Every lane has a trail at the same places: an every-lane trail.
+        const trail = (lane: number) => coins.filter((c) => c.lane === lane && c.z > z && c.y === PICKUPS.coin.height && !pool.some((o) => o.active && o.lane === lane && o.z === z && c.z < z)).map((c) => c.z.toFixed(2)).sort().join();
+        const lanes = [0, 1, 2].map(trail);
+        if (lanes[0] && lanes.every((l) => l === lanes[0]) && lanes[0].split(',').length >= 1) {
+          const items = pickups.filter((p) => p.active && pickupDef(p.kind).bonus);
+          if (items.length === 3) wideItems += 1;
+          wide += 1;
+        }
+        // A coin above / under an obstacle with coins before or after it in the same lane.
+        for (const o of pool) {
+          if (!o.active || o.z !== z) continue;
+          const def = obstacleDef(o.kind);
+          if (def.avoid === 'block') continue;
+          const on = coins.some((c) => c.lane === o.lane && c.z === o.z && c.y !== PICKUPS.coin.height);
+          const around = coins.some((c) => c.lane === o.lane && c.y === PICKUPS.coin.height && (c.z < o.z || c.z > o.z + def.length) && Math.abs(c.z - o.z) < 3 * PICKUP_SETTINGS.throughCoins * coinSpacingAt(SPEED.max));
+          if (on && around) through += 1;
+        }
+      }
+    }
+    if (PICKUP_SETTINGS.allLanesTrailChance > 0) expect(wide).toBeGreaterThan(0);
+    if (PICKUP_SETTINGS.allLanesTrailChance > 0 && PICKUP_SETTINGS.allLanesItemChance > 0) expect(wideItems).toBeGreaterThan(0);
+    if (PICKUP_SETTINGS.throughTrailChance > 0) expect(through).toBeGreaterThan(0);
+    console.log(`# coin patterns: ${wide} every-lane trails, ${wideItems} with bonuses, ${through} trails through obstacles`);
   });
   it('running through a coin picks it up; the doubler doubles it', () => {
     const s = road();

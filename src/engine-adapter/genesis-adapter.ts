@@ -8,10 +8,13 @@ import { SPECIAL_ITEMS } from '../config/economy';
 import { THEME } from '../config/theme';
 import { VEHICLES } from '../config/vehicles';
 import { contentSchema } from '../content/export';
+import { gridColumns, size2K } from '../assets/resolution';
+import { RENDER } from '../config/render';
 
 /**
  * Adapter format version: GENESIS Engine checks it. Bump when the format changes
  * (2: character layers; 3: content pack, every game value editable).
+ * Fields added without a bump (old readers ignore them): size2K, pack.render2K, pack.json "columns".
  */
 export const ADAPTER_VERSION = 3;
 export const GAME_ID = 'shin-cao-runners';
@@ -32,8 +35,13 @@ export function buildAdapter() {
       version: 1,
       manifest: 'pack.json',
       installPath: 'public/assets/pack/',
-      imageLayout: 'horizontal strip, frame 0 on the left, PNG with transparency',
-      resolution: 'any; frames are scaled to worldSize, keep the frame aspect ratio',
+      imageLayout: 'horizontal strip, frame 0 on the left, PNG with transparency; big sheets may wrap onto rows: set "columns" (frames per row) in pack.json, frame 0 top left, left to right then top to bottom',
+      resolution: 'any; frames are scaled to worldSize, keep the frame aspect ratio. frameWidth/frameHeight = catalog size; size2K = frame size for a sharp picture on a 2K screen (1440 x 2560)',
+      /** Most the game draws: 2K portrait. Sheets wider or taller than maxTextureSize must wrap onto rows ("columns"). */
+      render2K: {
+        width: RENDER.maxRenderWidth, height: RENDER.maxRenderHeight, maxTextureSize: RENDER.maxTextureSize,
+        characterMaxFrameHeight: RENDER.characterMaxFrameHeight, templates: 'genesis/default-pack-2k/',
+      },
     },
     /** Game data editable with GENESIS Engine (content/content.json): sections, fields, types, allowed values. */
     content: contentSchema(),
@@ -48,7 +56,7 @@ export function buildAdapter() {
       const s = spriteSpec(key);
       return {
         key, file: spriteFileName(key), category: s.category,
-        frameWidth: s.frameWidth, frameHeight: s.frameHeight, frames: s.frames,
+        frameWidth: s.frameWidth, frameHeight: s.frameHeight, frames: s.frames, size2K: size2K(key),
         animations: s.animations, anchor: s.anchor, worldSize: s.worldSize, notes: s.notes,
       };
     }),
@@ -73,6 +81,7 @@ export function buildAdapter() {
     /** Grid shared by every character piece (category "layer"). */
     character: {
       frameWidth: CHARACTER_SHEET.frameWidth, frameHeight: CHARACTER_SHEET.frameHeight, frames: CHARACTER_SHEET.frames,
+      size2K: size2K('layer.body.base'),
       animations: CHARACTER_SHEET.animations, anchor: CHARACTER_SHEET.anchor, worldSize: CHARACTER_SHEET.worldSize,
     },
     /** Character layers from the LOWEST to the HIGHEST, with the pieces of each one. */
@@ -90,13 +99,21 @@ export function buildAdapter() {
   };
 }
 
-/** pack.json listing every sprite, for a complete default pack. */
-export function buildDefaultManifest() {
+/** Frame size of a sprite in a default pack: catalog size, or the 2K size for the 2K templates. */
+export const packSize = (key: SpriteKey, resolution: 'catalog' | '2k' = 'catalog') => {
+  if (resolution === '2k') return size2K(key);
+  const s = spriteSpec(key);
+  return { frameWidth: s.frameWidth, frameHeight: s.frameHeight, columns: gridColumns(s.frameWidth, s.frames) };
+};
+
+/** pack.json listing every sprite, for a complete default pack (catalog size, or 2K templates). */
+export function buildDefaultManifest(resolution: 'catalog' | '2k' = 'catalog') {
   return {
     format: 'genesis-pack', version: 1, game: GAME_ID, palette: {},
     sprites: Object.fromEntries(SPRITE_KEYS.map((key) => {
-      const s = spriteSpec(key);
-      return [key, { file: spriteFileName(key), frameWidth: s.frameWidth, frameHeight: s.frameHeight }];
+      const size = packSize(key, resolution);
+      const strip = size.columns >= spriteSpec(key).frames;
+      return [key, { file: spriteFileName(key), frameWidth: size.frameWidth, frameHeight: size.frameHeight, ...(strip ? {} : { columns: size.columns }) }];
     })),
   };
 }

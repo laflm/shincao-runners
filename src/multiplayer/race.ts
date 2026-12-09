@@ -8,10 +8,14 @@ import type { MoveAction } from '../input/actions';
 import { resolveContacts } from './contacts';
 import { startLane, useRaceLanes } from './lanes';
 import { computeRanking } from './ranking';
-import { becomeSystem, stepSystemCar } from './system-car';
+import { applySetback, createSharedSystem, stepSharedSystem, takeDebt, updateGauges, type SharedSystem } from './shared-system';
+import { becomeSystem, stepSystemCar, stepWaiting, waitInSystem } from './system-car';
 
-/** runner = still running; system = caught by the System, now a System player (black and red car). */
-export type RaceRole = 'runner' | 'system';
+/**
+ * runner = still running; out = caught, waiting with the System until one runner is left;
+ * system = System player (black and red car) hunting the last runner.
+ */
+export type RaceRole = 'runner' | 'out' | 'system';
 
 export interface RacePlayer {
   id: number;
@@ -36,6 +40,8 @@ export interface RacePlayer {
   cooldown: number;
   /** System player: successful hits on the leader (each one wins a place). */
   hitsOnLeader: number;
+  /** Shared System: distance this runner still has to lose because of his hits (units). */
+  setback: number;
   /** Bot only: its own random stream (mistakes) and seconds of freeze left. Part of the state: replays stay exact. */
   bot: { rng: number; freeze: number };
 }
@@ -59,6 +65,12 @@ export interface RaceState {
   ranking: number[] | null;
   /** Leader caught by the System itself (not a System player): he gets MULTIPLAYER.leaderCaughtBonus. */
   leaderBonus: number | null;
+  /** The ONE System chasing every runner (rules.sharedSystem). */
+  system: SharedSystem;
+  /** Seconds left to catch the last runner (-1 = more than one runner, or no limit). */
+  lastStand: number;
+  /** The last runner was not caught in time: the race ended on the clock. */
+  timedOut: boolean;
 }
 
 export interface RaceEntrant {
@@ -79,10 +91,11 @@ export function createRace(seed: number, entrants: RaceEntrant[]): RaceState {
       startLane: startLane(id), rules: MULTIPLAYER.rules,
       chain: e.chain, chainLevel: e.chainLevel, vehicleLevels: e.vehicleLevels,
     }),
-    caughtAt: -1, caughtBy: null, lastHitBy: null, lastHitTick: -1, cooldown: 0, hitsOnLeader: 0,
+    caughtAt: -1, caughtBy: null, lastHitBy: null, lastHitTick: -1, cooldown: 0, hitsOnLeader: 0, setback: 0,
     bot: { rng: (seed * 31 + id * 7919 + 1) >>> 0, freeze: 0 },
   }));
-  return { seed, tick: 0, players, hits: [], caught: [], over: false, ranking: null, leaderBonus: null };
+  return { seed, tick: 0, players, hits: [], caught: [], over: false, ranking: null, leaderBonus: null,
+    system: createSharedSystem(), lastStand: -1, timedOut: false };
 }
 
 export const runners = (race: RaceState): RacePlayer[] => race.players.filter((p) => p.role === 'runner');
@@ -106,26 +119,48 @@ export function position(race: RaceState, id: number): number {
 export function stepRace(race: RaceState, inputs: ReadonlyArray<readonly MoveAction[]>): void {
   if (race.over) return;
   const dt = SIMULATION.step;
+  const shared = MULTIPLAYER.rules.sharedSystem;
   for (const p of race.players) {
     const actions = inputs[p.id] ?? [];
     if (p.role === 'runner') stepSimulation(p.state, actions);
+    else if (p.role === 'out') stepWaiting(race, p, actions, dt);
     else stepSystemCar(race, p, actions, dt);
   }
   resolveContacts(race);
-  // Runners caught this step become System players (the ones further behind first).
+  if (shared) {
+    for (const p of race.players) {
+      if (p.role !== 'runner') continue;
+      takeDebt(p);
+      applySetback(p, dt);
+    }
+    stepSharedSystem(race, dt);
+    updateGauges(race);
+  }
+  // Runners caught this step are out (the ones further behind first).
+  const credit = Math.round(MULTIPLAYER.sharedSystem.hitCredit / dt);
   const caught = race.players.filter((p) => p.role === 'runner' && p.state.over).sort((a, b) => a.state.distance - b.state.distance);
   for (const p of caught) {
     p.caughtAt = race.tick;
-    p.caughtBy = p.lastHitBy !== null && race.tick - p.lastHitTick <= 1 ? p.lastHitBy : 'system';
+    p.caughtBy = p.lastHitBy !== null && race.tick - p.lastHitTick <= Math.max(1, credit) ? p.lastHitBy : 'system';
     race.caught.push(p.id);
     if (runners(race).length === 1) {
       // The last runner: the race ends. Caught by the System itself = bonus for him.
       race.leaderBonus = p.caughtBy === 'system' ? p.id : null;
     }
-    becomeSystem(race, p);
+    if (shared) waitInSystem(race, p);
+    else becomeSystem(race, p);
+  }
+  // One runner left: every player out becomes a System player, and the clock starts.
+  if (shared && runners(race).length === 1 && race.players.some((p) => p.role === 'out')) {
+    for (const p of race.players) if (p.role === 'out') becomeSystem(race, p);
+    race.lastStand = MULTIPLAYER.sharedSystem.lastStandTime > 0 ? MULTIPLAYER.sharedSystem.lastStandTime : -1;
   }
   race.tick += 1;
-  if (runners(race).length === 0) {
+  if (race.lastStand > 0 && runners(race).length === 1) {
+    race.lastStand = Math.max(0, race.lastStand - dt);
+    if (race.lastStand === 0) race.timedOut = true;
+  }
+  if (runners(race).length === 0 || race.timedOut) {
     race.over = true;
     race.ranking = computeRanking(race);
   }

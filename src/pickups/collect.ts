@@ -19,7 +19,7 @@ export function collectPickups(state: GameState): void {
     const pulled = magnet && isCoin && rel > -PICKUP_SETTINGS.collectDepth && rel < PICKUP_SETTINGS.magnetReach;
     const touched = Math.abs(rel) < PICKUP_SETTINGS.collectDepth
       && Math.abs(player.x - p.lane) < PICKUP_SETTINGS.collectLanes
-      && def.height > player.y - 0.3 && def.height < top + 0.3;
+      && p.y > player.y - 0.3 && p.y < top + 0.3;
     if (!pulled && !touched) continue;
     p.active = false;
     if (isCoin) {

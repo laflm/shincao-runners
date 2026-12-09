@@ -1,0 +1,307 @@
+{
+  "format": "genesis-pack",
+  "version": 1,
+  "game": "shin-cao-runners",
+  "palette": {},
+  "sprites": {
+    "obstacle.barrier": {
+      "file": "obstacle_barrier.png",
+      "frameWidth": 848,
+      "frameHeight": 424
+    },
+    "obstacle.cone": {
+      "file": "obstacle_cone.png",
+      "frameWidth": 452,
+      "frameHeight": 378
+    },
+    "obstacle.sign": {
+      "file": "obstacle_sign.png",
+      "frameWidth": 906,
+      "frameHeight": 1178
+    },
+    "obstacle.van": {
+      "file": "obstacle_van.png",
+      "frameWidth": 902,
+      "frameHeight": 1084
+    },
+    "obstacle.roadblock": {
+      "file": "obstacle_roadblock.png",
+      "frameWidth": 918,
+      "frameHeight": 918
+    },
+    "obstacle.parked_car": {
+      "file": "obstacle_parked_car.png",
+      "frameWidth": 894,
+      "frameHeight": 894
+    },
+    "enemy.agent": {
+      "file": "enemy_agent.png",
+      "frameWidth": 524,
+      "frameHeight": 872
+    },
+    "enemy.pursuer": {
+      "file": "enemy_pursuer.png",
+      "frameWidth": 654,
+      "frameHeight": 1088
+    },
+    "enemy.gunner": {
+      "file": "enemy_gunner.png",
+      "frameWidth": 524,
+      "frameHeight": 872
+    },
+    "enemy.drone": {
+      "file": "enemy_drone.png",
+      "frameWidth": 604,
+      "frameHeight": 378
+    },
+    "enemy.shield": {
+      "file": "enemy_shield.png",
+      "frameWidth": 610,
+      "frameHeight": 872
+    },
+    "projectile.bullet": {
+      "file": "projectile_bullet.png",
+      "frameWidth": 190,
+      "frameHeight": 190
+    },
+    "projectile.spark": {
+      "file": "projectile_spark.png",
+      "frameWidth": 236,
+      "frameHeight": 236
+    },
+    "projectile.breaker": {
+      "file": "projectile_breaker.png",
+      "frameWidth": 378,
+      "frameHeight": 378
+    },
+    "fx.dash": {
+      "file": "fx_dash.png",
+      "frameWidth": 594,
+      "frameHeight": 990
+    },
+    "vehicle.car": {
+      "file": "vehicle_car.png",
+      "frameWidth": 838,
+      "frameHeight": 754
+    },
+    "vehicle.system_car": {
+      "file": "vehicle_system_car.png",
+      "frameWidth": 838,
+      "frameHeight": 754
+    },
+    "rival.runner": {
+      "file": "rival_runner.png",
+      "frameWidth": 524,
+      "frameHeight": 872
+    },
+    "pickup.coin": {
+      "file": "pickup_coin.png",
+      "frameWidth": 260,
+      "frameHeight": 260
+    },
+    "pickup.magnet": {
+      "file": "pickup_magnet.png",
+      "frameWidth": 378,
+      "frameHeight": 378
+    },
+    "pickup.shield": {
+      "file": "pickup_shield.png",
+      "frameWidth": 378,
+      "frameHeight": 378
+    },
+    "pickup.doubler": {
+      "file": "pickup_doubler.png",
+      "frameWidth": 378,
+      "frameHeight": 378
+    },
+    "fx.shield": {
+      "file": "fx_shield.png",
+      "frameWidth": 594,
+      "frameHeight": 990
+    },
+    "scenery.facade_a": {
+      "file": "scenery_facade_a.png",
+      "frameWidth": 512,
+      "frameHeight": 1024
+    },
+    "scenery.facade_b": {
+      "file": "scenery_facade_b.png",
+      "frameWidth": 512,
+      "frameHeight": 1024
+    },
+    "background.sky": {
+      "file": "background_sky.png",
+      "frameWidth": 1440,
+      "frameHeight": 880
+    },
+    "icon.chain_spark": {
+      "file": "icon_chain_spark.png",
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "icon.chain_breaker": {
+      "file": "icon_chain_breaker.png",
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "icon.chain_phantom": {
+      "file": "icon_chain_phantom.png",
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "icon.revive": {
+      "file": "icon_revive.png",
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "ui.pursuit_icon": {
+      "file": "ui_pursuit_icon.png",
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "layer.body.base": {
+      "file": "layer_body_base.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.mouth.smile": {
+      "file": "layer_mouth_smile.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.mouth.neutral": {
+      "file": "layer_mouth_neutral.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.eyes.round": {
+      "file": "layer_eyes_round.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.eyes.sharp": {
+      "file": "layer_eyes_sharp.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.brows.straight": {
+      "file": "layer_brows_straight.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.brows.arched": {
+      "file": "layer_brows_arched.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.hair.short": {
+      "file": "layer_hair_short.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.hair.afro": {
+      "file": "layer_hair_afro.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.hair.braids": {
+      "file": "layer_hair_braids.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.shoes.sneakers": {
+      "file": "layer_shoes_sneakers.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.shoes.boots": {
+      "file": "layer_shoes_boots.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.pants.jeans": {
+      "file": "layer_pants_jeans.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.pants.cargo": {
+      "file": "layer_pants_cargo.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.pants.shorts": {
+      "file": "layer_pants_shorts.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.shirt.tee": {
+      "file": "layer_shirt_tee.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.shirt.hoodie": {
+      "file": "layer_shirt_hoodie.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.shirt.tank": {
+      "file": "layer_shirt_tank.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.chain.spark": {
+      "file": "layer_chain_spark.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.chain.breaker": {
+      "file": "layer_chain_breaker.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.chain.phantom": {
+      "file": "layer_chain_phantom.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.accessory.cap": {
+      "file": "layer_accessory_cap.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.accessory.headphones": {
+      "file": "layer_accessory_headphones.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
+    "layer.accessory.glasses": {
+      "file": "layer_accessory_glasses.png",
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    }
+  }
+}

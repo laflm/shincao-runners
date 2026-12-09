@@ -60,6 +60,13 @@ function smashes(state: GameState, avoid: string): boolean {
   return (vehicleDef(state.car.id).smashes as string[]).includes(avoid);
 }
 
+/** Driving through something: counted, and the vehicle slows down for a moment (VEHICLES.*.smashSlow). */
+function smashed(state: GameState): void {
+  state.stats.smashed += 1;
+  // Only in a race with a shared System: there, losing speed is what brings the System closer (solo: no slow-down).
+  if (state.rules.sharedSystem) state.smashSlow = vehicleDef(state.car.id).smashSlowTime;
+}
+
 /** Checks what the player touches. Each mistake brings the agents closer. */
 function resolveHits(state: GameState): void {
   const { player, distance, pursuit } = state;
@@ -70,7 +77,7 @@ function resolveHits(state: GameState): void {
     const side = isSideContact(player, obstacle.lane);
     if (state.car.active && smashes(state, def.avoid)) {
       obstacle.active = false; // driven through
-      state.stats.smashed += 1;
+      smashed(state);
     } else if (state.car.active) {
       obstacle.hit = true;
       crash(state, def.penalty, def.sprite);
@@ -90,7 +97,7 @@ function resolveHits(state: GameState): void {
     const def = enemyDef(enemy.kind);
     if (state.car.active && smashes(state, def.avoid)) {
       enemy.active = false; // driven through (e.g. a drone)
-      state.stats.smashed += 1;
+      smashed(state);
     } else if (state.car.active) {
       enemy.hit = true;
       crash(state, def.contactPenalty, def.sprite);
@@ -133,7 +140,9 @@ export function stepSimulation(state: GameState, actions: readonly MoveAction[])
   updatePlayer(state.player, dt);
   const slowed = !state.car.active || state.rules.keepVehicle;
   const stumble = state.pursuit.invulnerable > 0 && state.attack.dash <= 0 && slowed ? PURSUIT.stumbleSpeedFactor : 1;
-  state.speed = speedAt(state.rules.paceByTime ? state.pace : state.distance) * stumble + state.attack.dashBoost + state.car.boost;
+  const smash = state.smashSlow > 0 && state.car.active ? vehicleDef(state.car.id).smashSlow : 1;
+  state.smashSlow = Math.max(0, state.smashSlow - dt);
+  state.speed = (speedAt(state.rules.paceByTime ? state.pace : state.distance) * stumble + state.attack.dashBoost + state.car.boost) * smash;
   state.distance += state.speed * dt;
   state.pace += speedAt(state.pace) * dt;
   updateTrack(state.track, state.obstacles, state.enemies, state.distance, state.pickups);
@@ -148,7 +157,8 @@ export function stepSimulation(state: GameState, actions: readonly MoveAction[])
   resolveHits(state);
   limitTutorialGauge(state);
   collectPickups(state);
-  if (isCaught(state.pursuit)) {
+  // Shared System (race): the race decides who is caught, from the distance to the System.
+  if (!state.rules.sharedSystem && isCaught(state.pursuit)) {
     state.over = true;
     state.endCause = 'caught';
   }

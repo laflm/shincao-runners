@@ -9,13 +9,15 @@ export interface SpriteAsset {
   frameWidth: number;
   frameHeight: number;
   frames: number;
+  /** Frames per row: frames = one strip; fewer = big sheets on several rows (see src/assets/resolution.ts). */
+  columns: number;
   origin: 'placeholder' | 'pack';
 }
 
 /** Empty character strip, until the layers are composed (and in tests). */
 const blankCharacter = (): SpriteAsset => ({
   key: 'character', image: null as unknown as CanvasImageSource, frameWidth: CHARACTER_SHEET.frameWidth,
-  frameHeight: CHARACTER_SHEET.frameHeight, frames: CHARACTER_SHEET.frames, origin: 'placeholder',
+  frameHeight: CHARACTER_SHEET.frameHeight, frames: CHARACTER_SHEET.frames, columns: CHARACTER_SHEET.frames, origin: 'placeholder',
 });
 
 /** All sprites by key. Placeholders first, pack images replace them. */
@@ -45,7 +47,7 @@ export function createStubStore(): AssetStore {
   const map = new Map<SpriteKey, SpriteAsset>();
   for (const key of SPRITE_KEYS) {
     const s = spriteSpec(key);
-    map.set(key, { key, image: null as unknown as CanvasImageSource, frameWidth: s.frameWidth, frameHeight: s.frameHeight, frames: s.frames, origin: 'placeholder' });
+    map.set(key, { key, image: null as unknown as CanvasImageSource, frameWidth: s.frameWidth, frameHeight: s.frameHeight, frames: s.frames, columns: s.frames, origin: 'placeholder' });
   }
   return new AssetStore(map);
 }

@@ -7,8 +7,15 @@
     "version": 1,
     "manifest": "pack.json",
     "installPath": "public/assets/pack/",
-    "imageLayout": "horizontal strip, frame 0 on the left, PNG with transparency",
-    "resolution": "any; frames are scaled to worldSize, keep the frame aspect ratio"
+    "imageLayout": "horizontal strip, frame 0 on the left, PNG with transparency; big sheets may wrap onto rows: set \"columns\" (frames per row) in pack.json, frame 0 top left, left to right then top to bottom",
+    "resolution": "any; frames are scaled to worldSize, keep the frame aspect ratio. frameWidth/frameHeight = catalog size; size2K = frame size for a sharp picture on a 2K screen (1440 x 2560)",
+    "render2K": {
+      "width": 1440,
+      "height": 2560,
+      "maxTextureSize": 4096,
+      "characterMaxFrameHeight": 1024,
+      "templates": "genesis/default-pack-2k/"
+    }
   },
   "content": {
     "format": "shincao-content",
@@ -133,6 +140,12 @@
                   "type": "string",
                   "enum": "smashable"
                 }
+              },
+              "smashSlow": {
+                "type": "number"
+              },
+              "smashSlowTime": {
+                "type": "number"
               }
             }
           },
@@ -211,7 +224,31 @@
             "coinSpacing": {
               "type": "number"
             },
+            "coinSpacingTime": {
+              "type": "number"
+            },
             "maxCoinsPerTrail": {
+              "type": "number"
+            },
+            "obstacleCoinChance": {
+              "type": "number"
+            },
+            "coinAboveJump": {
+              "type": "number"
+            },
+            "coinUnderSlide": {
+              "type": "number"
+            },
+            "throughTrailChance": {
+              "type": "number"
+            },
+            "throughCoins": {
+              "type": "number"
+            },
+            "allLanesTrailChance": {
+              "type": "number"
+            },
+            "allLanesItemChance": {
               "type": "number"
             },
             "coinMargin": {
@@ -1473,6 +1510,9 @@
                 },
                 "keepVehicle": {
                   "type": "boolean"
+                },
+                "sharedSystem": {
+                  "type": "boolean"
                 }
               }
             },
@@ -1495,6 +1535,41 @@
                   "type": "number"
                 },
                 "rearPenalty": {
+                  "type": "number"
+                }
+              }
+            },
+            "sharedSystem": {
+              "type": "object",
+              "fields": {
+                "fullGap": {
+                  "type": "number"
+                },
+                "followCarBoost": {
+                  "type": "boolean"
+                },
+                "carDelay": {
+                  "type": "number"
+                },
+                "catchUpAfter": {
+                  "type": "number"
+                },
+                "catchUp": {
+                  "type": "number"
+                },
+                "catchUpGrowth": {
+                  "type": "number"
+                },
+                "setbackScale": {
+                  "type": "number"
+                },
+                "setbackSpeed": {
+                  "type": "number"
+                },
+                "hitCredit": {
+                  "type": "number"
+                },
+                "lastStandTime": {
                   "type": "number"
                 }
               }
@@ -1924,6 +1999,11 @@
       "frameWidth": 160,
       "frameHeight": 80,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 848,
+        "frameHeight": 424,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -1949,6 +2029,11 @@
       "frameWidth": 96,
       "frameHeight": 80,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 452,
+        "frameHeight": 378,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -1974,6 +2059,11 @@
       "frameWidth": 160,
       "frameHeight": 208,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 906,
+        "frameHeight": 1178,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -1999,6 +2089,11 @@
       "frameWidth": 160,
       "frameHeight": 192,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 902,
+        "frameHeight": 1084,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2024,6 +2119,11 @@
       "frameWidth": 160,
       "frameHeight": 160,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 918,
+        "frameHeight": 918,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2049,6 +2149,11 @@
       "frameWidth": 160,
       "frameHeight": 160,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 894,
+        "frameHeight": 894,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2074,6 +2179,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 2
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2100,6 +2210,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 654,
+        "frameHeight": 1088,
+        "columns": 2
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2126,6 +2241,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 2
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2157,6 +2277,11 @@
       "frameWidth": 128,
       "frameHeight": 80,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 604,
+        "frameHeight": 378,
+        "columns": 2
+      },
       "animations": {
         "fly": {
           "frames": [
@@ -2183,6 +2308,11 @@
       "frameWidth": 112,
       "frameHeight": 160,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 610,
+        "frameHeight": 872,
+        "columns": 2
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2209,6 +2339,11 @@
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 190,
+        "frameHeight": 190,
+        "columns": 2
+      },
       "animations": {
         "fly": {
           "frames": [
@@ -2235,6 +2370,11 @@
       "frameWidth": 32,
       "frameHeight": 32,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 236,
+        "frameHeight": 236,
+        "columns": 2
+      },
       "animations": {
         "fly": {
           "frames": [
@@ -2261,6 +2401,11 @@
       "frameWidth": 48,
       "frameHeight": 48,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 378,
+        "frameHeight": 378,
+        "columns": 2
+      },
       "animations": {
         "fly": {
           "frames": [
@@ -2287,6 +2432,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 594,
+        "frameHeight": 990,
+        "columns": 2
+      },
       "animations": {
         "dash": {
           "frames": [
@@ -2313,6 +2463,11 @@
       "frameWidth": 160,
       "frameHeight": 144,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 838,
+        "frameHeight": 754,
+        "columns": 2
+      },
       "animations": {
         "drive": {
           "frames": [
@@ -2339,6 +2494,11 @@
       "frameWidth": 160,
       "frameHeight": 144,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 838,
+        "frameHeight": 754,
+        "columns": 2
+      },
       "animations": {
         "drive": {
           "frames": [
@@ -2365,6 +2525,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 4,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 4
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2393,6 +2558,11 @@
       "frameWidth": 48,
       "frameHeight": 48,
       "frames": 4,
+      "size2K": {
+        "frameWidth": 260,
+        "frameHeight": 260,
+        "columns": 4
+      },
       "animations": {
         "spin": {
           "frames": [
@@ -2421,6 +2591,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 378,
+        "frameHeight": 378,
+        "columns": 2
+      },
       "animations": {
         "glow": {
           "frames": [
@@ -2447,6 +2622,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 378,
+        "frameHeight": 378,
+        "columns": 2
+      },
       "animations": {
         "glow": {
           "frames": [
@@ -2473,6 +2653,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 378,
+        "frameHeight": 378,
+        "columns": 2
+      },
       "animations": {
         "glow": {
           "frames": [
@@ -2499,6 +2684,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 2,
+      "size2K": {
+        "frameWidth": 594,
+        "frameHeight": 990,
+        "columns": 2
+      },
       "animations": {
         "pulse": {
           "frames": [
@@ -2525,6 +2715,11 @@
       "frameWidth": 128,
       "frameHeight": 256,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 512,
+        "frameHeight": 1024,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2547,6 +2742,11 @@
       "frameWidth": 128,
       "frameHeight": 256,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 512,
+        "frameHeight": 1024,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2569,6 +2769,11 @@
       "frameWidth": 360,
       "frameHeight": 220,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 1440,
+        "frameHeight": 880,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2591,6 +2796,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2613,6 +2823,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2635,6 +2850,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2657,6 +2877,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2679,6 +2904,11 @@
       "frameWidth": 64,
       "frameHeight": 64,
       "frames": 1,
+      "size2K": {
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "columns": 1
+      },
       "animations": {
         "idle": {
           "frames": [
@@ -2701,6 +2931,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2777,6 +3012,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2853,6 +3093,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -2929,6 +3174,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3005,6 +3255,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3081,6 +3336,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3157,6 +3417,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3233,6 +3498,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3309,6 +3579,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3385,6 +3660,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3461,6 +3741,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3537,6 +3822,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3613,6 +3903,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3689,6 +3984,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3765,6 +4065,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3841,6 +4146,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3917,6 +4227,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -3993,6 +4308,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4069,6 +4389,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4145,6 +4470,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4221,6 +4551,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4297,6 +4632,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4373,6 +4713,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4449,6 +4794,11 @@
       "frameWidth": 96,
       "frameHeight": 160,
       "frames": 12,
+      "size2K": {
+        "frameWidth": 524,
+        "frameHeight": 872,
+        "columns": 7
+      },
       "animations": {
         "run": {
           "frames": [
@@ -4648,6 +4998,11 @@
     "frameWidth": 96,
     "frameHeight": 160,
     "frames": 12,
+    "size2K": {
+      "frameWidth": 524,
+      "frameHeight": 872,
+      "columns": 7
+    },
     "animations": {
       "run": {
         "frames": [

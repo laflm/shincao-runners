@@ -10,10 +10,11 @@ never edit them by hand. A bot test fails if they are out of date.
 | `default-content.json` | Every game value now, in content pack form: chains, prices, obstacles, enemies, speeds, pursuit gauge, camera views, economy, rewards, revive rules, tutorial, intro, controls, colours, ALL the texts in 5 languages, layer order. Start from it. |
 | `example-content.json` | Small hand-written content pack: adds a chain, an obstacle and an outfit (with their pictures and names), changes a value and the title. |
 | `default-pack/pack.json` + `default-pack/*.png` | Graphics pack: every picture at its exact frame size (temporary drawings to redraw). |
+| `default-pack-2k/pack.json` + `default-pack-2k/*.png` | The same templates at their 2K size (`size2K` in the adapter), big sheets on several rows (`columns` in pack.json). Draw over them for pictures sharp on a 1440 × 2560 screen. |
 | `PATCH_NOTES.md` | What changed for GENESIS Engine at each step, and what GENESIS Engine must support. |
 
 ## What GENESIS Engine exports
-- Graphics: `pack.json` + PNG strips (frame 0 on the left) → game folder `public/assets/pack/`.
+- Graphics: `pack.json` + PNG strips (frame 0 on the left), or big sheets on rows with `columns` (2K) → game folder `public/assets/pack/`.
 - Data: `content.json` (only the sections changed are needed) → game folder `public/content/content.json`.
 - Try without installing: `index.html?pack=<url of pack.json>&content=<url of content.json>`.
   In the browser console, `CONTENT_REPORT` lists what was applied, added, and refused (with the reason).

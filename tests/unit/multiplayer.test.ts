@@ -8,10 +8,14 @@ import { createState } from '../../src/core/state';
 import { botActions } from '../../src/multiplayer/bots';
 import { resolveContacts } from '../../src/multiplayer/contacts';
 import { useSoloLanes } from '../../src/multiplayer/lanes';
-import { createRace, leader, position, stepRace, type RaceEntrant, type RaceState } from '../../src/multiplayer/race';
+import { createRace, position, stepRace, type RaceEntrant, type RaceState } from '../../src/multiplayer/race';
 import { RaceSession, runRaceReplay } from '../../src/multiplayer/race-session';
 import { computeRanking, raceReward } from '../../src/multiplayer/ranking';
 import { becomeSystem } from '../../src/multiplayer/system-car';
+import { gapForGauge, gaugeForGap, gaugeMarkers } from '../../src/multiplayer/shared-system';
+import { PURSUIT } from '../../src/config/pursuit';
+import { penalize } from '../../src/core/simulation';
+import { VEHICLES } from '../../src/config/vehicles';
 import { bandCount } from '../../src/world/track';
 
 const bots = (n: number): RaceEntrant[] => Array.from({ length: n }, (_, i) => ({ name: `bot${i}`, human: false }));
@@ -28,6 +32,11 @@ function emptyRace(n: number): RaceState {
   return race;
 }
 const idle = (race: RaceState, ticks: number) => { for (let i = 0; i < ticks; i += 1) stepRace(race, race.players.map(() => [])); };
+/** Catches a runner: shared System = puts him just behind the System; solo-style rules = fills his gauge. Then one step (unless step=false). */
+const catchNow = (race: RaceState, p: RaceState['players'][number], step = true) => {
+  if (MULTIPLAYER.rules.sharedSystem) { p.state.distance = race.system.distance - 0.5; p.setback = 0; } else { p.state.pursuit.gauge = 100; p.state.pursuit.calm = 0; }
+  if (step) idle(race, 1);
+};
 
 describe('road of a race', () => {
   it('3 lanes per player: 2 = 6, 3 = 9, 4 = 12 (maximum); each player starts in the middle of his band', () => {
@@ -113,27 +122,45 @@ describe('race rules', () => {
     expect(a.state.distance).toBeLessThan(b.state.distance);
     useSoloLanes();
   });
-  it('caught = out, becomes a System player behind the leader; hitting the leader wins a place', () => {
+  it('caught = out (waiting with the System) until ONE runner is left; then every player out becomes a System player; hitting the leader wins a place', () => {
     const race = emptyRace(3);
     const [a, b, c] = race.players as [NonNullable<RaceState['players'][0]>, NonNullable<RaceState['players'][0]>, NonNullable<RaceState['players'][0]>];
     idle(race, 300);
-    c.state.pursuit.gauge = 100; // c is caught
-    c.state.pursuit.calm = 0;
-    idle(race, 1);
-    expect([c.role, c.state.car.id, race.caught]).toEqual(['system', 'system', [2]]);
-    expect(leader(race)!.state.distance - c.state.distance).toBeCloseTo(MULTIPLAYER.system.startBehind, 0);
+    catchNow(race, c);
+    expect([c.role, race.caught]).toEqual([MULTIPLAYER.rules.sharedSystem ? 'out' : 'system', [2]]);
+    if (!MULTIPLAYER.rules.sharedSystem) return;
+    expect(race.lastStand).toBe(-1); // two runners left: no System player yet
+    idle(race, 60);
+    expect(c.role).toBe('out');
+    catchNow(race, b);
+    expect([b.role, c.role]).toEqual(['system', 'system']);
+    expect(race.lastStand).toBeCloseTo(MULTIPLAYER.sharedSystem.lastStandTime, 1);
+    expect(a.state.distance - c.state.distance).toBeCloseTo(MULTIPLAYER.system.startBehind, 0);
     // The System player drives faster than the leader and hits him.
-    const first = leader(race)!;
-    c.state.player.lane = c.state.player.x = first.state.player.lane;
+    c.state.player.lane = c.state.player.x = a.state.player.lane;
+    b.state.player.lane = b.state.player.x = (a.state.player.lane + 3) % 9;
     c.cooldown = 0;
     let gained = false;
-    for (let i = 0; i < 60 * 20 && !gained; i += 1) { idle(race, 1); gained = c.hitsOnLeader > 0; }
+    for (let i = 0; i < 60 * 10 && !gained && !race.over; i += 1) { idle(race, 1); gained = c.hitsOnLeader > 0; }
     expect(gained).toBe(true);
     expect(race.hits[0]!.by).toBe(2);
-    expect(first.state.pursuit.hits).toBe(1);
+    expect(a.state.pursuit.hits).toBe(1);
     // System players go through obstacles and other runners.
     expect(c.state.pursuit.hits).toBe(0);
-    expect(a.role === 'runner' && b.role === 'runner').toBe(true);
+    useSoloLanes();
+  });
+  it('last runner not caught within lastStandTime: the race ends, he is first ("escaped")', () => {
+    if (!MULTIPLAYER.rules.sharedSystem || MULTIPLAYER.sharedSystem.lastStandTime <= 0) return;
+    const race = emptyRace(2);
+    idle(race, 60);
+    catchNow(race, race.players[1]!);
+    expect(race.players[1]!.role).toBe('system');
+    race.players[1]!.state.player.lane = race.players[1]!.state.player.x = (race.players[0]!.state.player.lane + 3) % 6; // never in his lane
+    const ticks = Math.round(MULTIPLAYER.sharedSystem.lastStandTime / SIMULATION.step);
+    idle(race, ticks - 2);
+    expect(race.over).toBe(false);
+    idle(race, 3);
+    expect([race.over, race.timedOut, race.ranking, race.players[0]!.role]).toEqual([true, true, [0, 1], 'runner']);
     useSoloLanes();
   });
   it('ranking: last caught is first, then each hit on the leader moves its System player up one place', () => {
@@ -154,12 +181,82 @@ describe('race rules', () => {
   it('leader caught by the System itself (not by a System player) gets the bonus; race over when nobody runs', () => {
     const race = emptyRace(2);
     idle(race, 30);
-    race.players[1]!.state.pursuit.gauge = 100;
-    idle(race, 1);
-    race.players[0]!.state.pursuit.gauge = 100;
-    idle(race, 1);
+    catchNow(race, race.players[1]!);
+    catchNow(race, race.players[0]!);
     expect([race.over, race.leaderBonus, race.ranking]).toEqual([true, 0, [0, 1]]);
     expect(position(race, 0)).toBe(1);
+    useSoloLanes();
+  });
+});
+
+describe('one System for everybody (shared gauge)', () => {
+  it('the same gauge for every runner: same distance = same gauge; the one behind is closer to the System', () => {
+    if (!MULTIPLAYER.rules.sharedSystem) return;
+    const race = emptyRace(3);
+    idle(race, 120);
+    const g = race.players.map((p) => p.state.pursuit.gauge);
+    expect(Math.max(...g) - Math.min(...g)).toBeLessThan(1e-6);
+    expect(g[0]).toBeCloseTo(gaugeForGap(race.players[0]!.state.distance - race.system.distance), 6);
+    race.players[2]!.state.distance -= 10;
+    idle(race, 1);
+    expect(race.players[2]!.state.pursuit.gauge).toBeGreaterThan(race.players[0]!.state.pursuit.gauge);
+    const pins = gaugeMarkers(race);
+    expect(pins.map((m) => m.id)).toEqual([0, 1, 2]);
+    expect(pins[2]!.gauge).toBe(race.players[2]!.state.pursuit.gauge);
+    useSoloLanes();
+  });
+  it('starts as far as the solo gauge; no mistake = never closer (catch-up only after catchUpAfter, very slow)', () => {
+    if (!MULTIPLAYER.rules.sharedSystem) return;
+    const race = emptyRace(2);
+    const start = gapForGauge(PURSUIT.start);
+    const gap = () => race.players[0]!.state.distance - race.system.distance;
+    expect(gap()).toBeCloseTo(start, 6);
+    const before = Math.round((MULTIPLAYER.sharedSystem.catchUpAfter - 1) / SIMULATION.step);
+    idle(race, before);
+    expect(gap()).toBeCloseTo(start, 3); // same speed for everybody: a runner without mistakes keeps his distance
+    idle(race, 60 * 30);
+    if (MULTIPLAYER.sharedSystem.catchUp > 0) expect(gap()).toBeLessThan(start);
+    expect(gap()).toBeGreaterThan(start * 0.5); // very slow
+    useSoloLanes();
+  });
+  it('a hit slows the runner down: he loses ground to the System, the others do not', () => {
+    if (!MULTIPLAYER.rules.sharedSystem) return;
+    const race = emptyRace(2);
+    idle(race, 60);
+    penalize(race.players[0]!.state, 20, 'test');
+    idle(race, 60 * 3);
+    const [a, b] = race.players as [NonNullable<RaceState['players'][0]>, NonNullable<RaceState['players'][0]>];
+    expect(a.state.pursuit.gauge).toBeGreaterThan(b.state.pursuit.gauge);
+    expect(b.state.pursuit.gauge).toBeCloseTo(PURSUIT.start, 3);
+    expect(a.state.speed).toBeGreaterThan(0); // never pushed backwards
+    useSoloLanes();
+  });
+  it('the leader drives: the System stays on foot for carDelay s, then takes his car boost (a clean car keeps its distance)', () => {
+    if (!MULTIPLAYER.rules.sharedSystem || !MULTIPLAYER.sharedSystem.followCarBoost) return;
+    const race = emptyRace(2);
+    const car = race.players[0]!;
+    for (const p of race.players) Object.assign(p.state.car, { active: true, id: 'car', boost: 8 }); // both drive (a runner on foot would be caught)
+    idle(race, Math.round((MULTIPLAYER.sharedSystem.carDelay - 0.5) / SIMULATION.step));
+    expect(race.system.speed).toBeLessThan(car.state.speed - 7); // still on foot
+    idle(race, 60);
+    expect(race.system.speed).toBeCloseTo(car.state.speed, 6); // now driving too
+    const gap = car.state.distance - race.system.distance;
+    idle(race, 60 * 20);
+    expect(car.state.distance - race.system.distance).toBeCloseTo(gap, 3);
+    useSoloLanes();
+  });
+  it('driving through an obstacle slows the car to smashSlow for smashSlowTime s', () => {
+    const race = emptyRace(2);
+    const s = race.players[0]!.state;
+    Object.assign(s.car, { active: true, id: 'car', boost: 8 });
+    idle(race, 30);
+    const full = s.speed;
+    Object.assign(s.obstacles[0]!, { active: true, kind: 'barrier', lane: s.player.lane, z: s.distance + 0.5, hit: false });
+    idle(race, 10);
+    expect(s.stats.smashed).toBe(1);
+    expect(s.speed).toBeCloseTo(full * VEHICLES.car.smashSlow, 1);
+    idle(race, Math.round(VEHICLES.car.smashSlowTime / SIMULATION.step) + 5);
+    expect(s.speed).toBeGreaterThan(full * 0.99);
     useSoloLanes();
   });
 });
@@ -170,7 +267,8 @@ describe('full races with bots', () => {
     playOut(race);
     expect(race.over).toBe(true);
     expect(race.ranking!.slice().sort()).toEqual([0, 1, 2, 3]);
-    expect(race.caught.length).toBe(4);
+    // Everyone caught, or the last runner escaped the System players in time.
+    expect(race.caught.length).toBe(race.timedOut ? 3 : 4);
     // With the default bots (few mistakes), the race lasts and the bots have time to steal cars.
     if (MULTIPLAYER.bots.freezePerSecond <= 0.15) {
       expect(race.players.some((p) => p.state.stats.steals > 0)).toBe(true);
@@ -194,7 +292,7 @@ describe('full races with bots', () => {
     const session = new RaceSession(3, [{ name: 'me', human: true }, ...bots(1)]);
     while (session.phase === 'countdown') session.update(0.1);
     session.update(0.5);
-    session.player.state.pursuit.gauge = 100;
+    catchNow(session.race, session.player, false);
     session.update(1 / 30);
     expect(session.player.role).toBe('system');
     const lane = session.player.state.player.lane;

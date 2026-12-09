@@ -1,4 +1,5 @@
 import type { AssetStore } from '../assets/store';
+import { frameRect } from '../assets/resolution';
 import { cycleItem, setTint, slotOptions, type ItemFilter } from '../character/appearance';
 import { CHAIN_IDS, type ChainId } from '../config/chains';
 import { CHARACTER_SHEET, LAYERS, TINTS, type Appearance, type ItemSlot, type TintChannel } from '../config/character';
@@ -64,7 +65,8 @@ export function createCharacterPanel(root: HTMLElement, store: AssetStore, callb
     const asset = store.character;
     if (!g || !asset.image) return;
     g.clearRect(0, 0, canvas.width, canvas.height);
-    g.drawImage(asset.image, frame * asset.frameWidth, 0, asset.frameWidth, asset.frameHeight, 0, 0, canvas.width, canvas.height);
+    const [sx, sy, sw, sh] = frameRect(asset, frame);
+    g.drawImage(asset.image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
   };
   /** Redraws the previews (call after the character was recomposed). */
   const drawPreviews = (time = performance.now() / 1000): void => {

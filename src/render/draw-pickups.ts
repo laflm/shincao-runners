@@ -15,7 +15,7 @@ export function drawPickup(list: DrawList, view: Viewport, store: AssetStore, st
   const coin = def.bonus === null;
   const bob = coin ? 0 : Math.sin(time * 4 + p.z) * 0.08;
   drawShadow(list, view, x, z, coin ? 0.35 : 0.6, 0.25 * alpha);
-  drawBillboard(list, view, store, def.sprite, animationFrame(def.sprite, coin ? 'spin' : 'glow', time + p.z * 0.1), x, def.height + bob, z, alpha);
+  drawBillboard(list, view, store, def.sprite, animationFrame(def.sprite, coin ? 'spin' : 'glow', time + p.z * 0.1), x, p.y + bob, z, alpha);
 }
 
 /** Bubble over the player while the shield bonus is on (sprite fx.shield). */

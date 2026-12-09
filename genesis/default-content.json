@@ -2517,7 +2517,9 @@
       "smashes": [
         "jump",
         "slide"
-      ]
+      ],
+      "smashSlow": 0.8,
+      "smashSlowTime": 1
     },
     "system": {
       "driveSprite": "vehicle.system_car",
@@ -2535,7 +2537,9 @@
       "smashes": [
         "jump",
         "slide"
-      ]
+      ],
+      "smashSlow": 1,
+      "smashSlowTime": 0
     }
   },
   "bonuses": {
@@ -2588,9 +2592,17 @@
   },
   "pickupSettings": {
     "poolSize": 64,
-    "coinTrailChance": 0.45,
-    "coinSpacing": 1.6,
-    "maxCoinsPerTrail": 6,
+    "coinTrailChance": 0.25,
+    "coinSpacing": 4.8,
+    "coinSpacingTime": 0.44,
+    "maxCoinsPerTrail": 4,
+    "obstacleCoinChance": 0.2,
+    "coinAboveJump": 0.6,
+    "coinUnderSlide": 0.4,
+    "throughTrailChance": 0.15,
+    "throughCoins": 2,
+    "allLanesTrailChance": 0.04,
+    "allLanesItemChance": 0.3,
     "coinMargin": 1.2,
     "bonusChance": 0.05,
     "collectDepth": 0.6,
@@ -3272,7 +3284,8 @@
     "lanesPerPlayer": 3,
     "rules": {
       "paceByTime": true,
-      "keepVehicle": true
+      "keepVehicle": true,
+      "sharedSystem": true
     },
     "cameraFollow": 1,
     "countdown": 3,
@@ -3281,6 +3294,18 @@
       "depth": 0.9,
       "sidePenalty": 20,
       "rearPenalty": 25
+    },
+    "sharedSystem": {
+      "fullGap": 60,
+      "followCarBoost": true,
+      "carDelay": 10,
+      "catchUpAfter": 120,
+      "catchUp": 0.1,
+      "catchUpGrowth": 0.002,
+      "setbackScale": 0,
+      "setbackSpeed": 6,
+      "hitCredit": 3,
+      "lastStandTime": 15
     },
     "system": {
       "startBehind": 30,
@@ -3499,7 +3524,7 @@
       "boost": "Boost",
       "multiplayer": "Multijoueur",
       "mpTitle": "Course multijoueur",
-      "mpRules": "Vole une voiture et garde-la jusqu’au bout. Chaque erreur te ralentit : c’est le seul moyen de dépasser. Attrapé par le System ? Tu deviens un joueur du System : percute le premier pour gagner des places.",
+      "mpRules": "Un seul System poursuit tout le monde : les repères sur la jauge montrent où est chaque coureur. Chaque erreur te ralentit et rapproche le System. Attrapé ? Tu attends dans le System. Quand il ne reste qu’un coureur, tous les attrapés deviennent joueurs du System : attrapez-le en 15 s, sinon il gagne.",
       "mpPlayers": "{value} joueurs",
       "mpLanes": "{value} voies",
       "mpBots": "Les autres joueurs sont des bots (le jeu en ligne viendra ensuite).",
@@ -3509,6 +3534,10 @@
       "systemPlayer": "System",
       "runnersLeft": "En course : {value}",
       "youAreSystem": "Attrapé ! Tu es le System : percute le premier (★) pour gagner une place",
+      "caughtShort": "attrapé",
+      "caughtWait": "Attrapé ! Tu deviens joueur du System quand il ne reste qu’un coureur",
+      "lastStand": "Attrapez le premier : {value} s",
+      "escaped": "Échappé !",
       "findCar": "Vole une voiture (touche son flanc) et garde-la jusqu’au bout",
       "go": "GO !",
       "results": "Classement",
@@ -3642,7 +3671,7 @@
       "boost": "Boost",
       "multiplayer": "Multiplayer",
       "mpTitle": "Multiplayer race",
-      "mpRules": "Steal a car and keep it to the end. Every mistake slows you down: it is the only way to overtake. Caught by the System? You become a System player: hit the leader to win places.",
+      "mpRules": "One System chases everybody: the pins on the gauge show where each runner is. Every mistake slows you down and brings the System closer. Caught? You wait in the System. When one runner is left, everyone caught becomes a System player: catch him within 15 s or he wins.",
       "mpPlayers": "{value} players",
       "mpLanes": "{value} lanes",
       "mpBots": "The other players are bots (online play comes next).",
@@ -3652,6 +3681,10 @@
       "systemPlayer": "System",
       "runnersLeft": "Still running: {value}",
       "youAreSystem": "Caught! You are the System: hit the leader (★) to win a place",
+      "caughtShort": "caught",
+      "caughtWait": "Caught! You join the System players when only one runner is left",
+      "lastStand": "Catch the leader: {value} s",
+      "escaped": "Escaped!",
       "findCar": "Steal a car (touch its side) and keep it to the end",
       "go": "GO!",
       "results": "Ranking",
@@ -3785,7 +3818,7 @@
       "boost": "Turbo",
       "multiplayer": "Multijugador",
       "mpTitle": "Carrera multijugador",
-      "mpRules": "Roba un coche y quédatelo hasta el final. Cada error te frena: es la única forma de adelantar. ¿Te atrapa el System? Te conviertes en jugador del System: choca con el primero para ganar puestos.",
+      "mpRules": "Un solo System persigue a todos: las marcas en la barra muestran dónde está cada corredor. Cada error te frena y acerca el System. ¿Atrapado? Esperas en el System. Cuando queda un solo corredor, todos los atrapados se vuelven jugadores del System: atrápalo en 15 s o gana.",
       "mpPlayers": "{value} jugadores",
       "mpLanes": "{value} carriles",
       "mpBots": "Los demás jugadores son bots (el juego en línea llegará después).",
@@ -3795,6 +3828,10 @@
       "systemPlayer": "System",
       "runnersLeft": "En carrera: {value}",
       "youAreSystem": "¡Atrapado! Eres el System: choca con el primero (★) para ganar un puesto",
+      "caughtShort": "atrapado",
+      "caughtWait": "¡Atrapado! Serás jugador del System cuando quede un solo corredor",
+      "lastStand": "Atrapad al primero: {value} s",
+      "escaped": "¡Escapó!",
       "findCar": "Roba un coche (toca su lateral) y quédatelo hasta el final",
       "go": "¡YA!",
       "results": "Clasificación",
@@ -3928,7 +3965,7 @@
       "boost": "부스트",
       "multiplayer": "멀티플레이",
       "mpTitle": "멀티플레이 레이스",
-      "mpRules": "차를 훔쳐 끝까지 지키세요. 실수할 때마다 느려집니다: 추월하는 유일한 방법이죠. System에 잡히면 System 플레이어가 되어 1위를 들이받아 순위를 올리세요.",
+      "mpRules": "하나의 System이 모두를 쫓습니다: 게이지의 표시가 각 주자의 위치를 보여줍니다. 실수할 때마다 느려지고 System이 가까워집니다. 잡히면 System 안에서 기다립니다. 주자가 한 명만 남으면 잡힌 모두가 System 플레이어가 됩니다: 15초 안에 잡지 못하면 그가 이깁니다.",
       "mpPlayers": "{value}명",
       "mpLanes": "{value}차선",
       "mpBots": "다른 플레이어는 봇입니다 (온라인은 다음에).",
@@ -3938,6 +3975,10 @@
       "systemPlayer": "System",
       "runnersLeft": "달리는 중: {value}",
       "youAreSystem": "잡혔다! 너는 System: 1위(★)를 들이받아 순위를 올려라",
+      "caughtShort": "잡힘",
+      "caughtWait": "잡혔다! 주자가 한 명만 남으면 System 플레이어가 됩니다",
+      "lastStand": "1위를 잡아라: {value}초",
+      "escaped": "탈출!",
       "findCar": "차를 훔쳐서(옆면 터치) 끝까지 지키세요",
       "go": "GO!",
       "results": "순위표",
@@ -4071,7 +4112,7 @@
       "boost": "ブースト",
       "multiplayer": "マルチプレイ",
       "mpTitle": "マルチプレイレース",
-      "mpRules": "車を盗んで最後まで乗り続けよう。ミスすると遅くなる：それが追い抜く唯一の方法。Systemに捕まったらSystemプレイヤーになり、1位にぶつかって順位を上げよう。",
+      "mpRules": "ひとつのSystemが全員を追う：ゲージの目印が各ランナーの位置を示す。ミスすると遅くなりSystemが近づく。捕まったらSystemの中で待機。ランナーが1人になると、捕まった全員がSystemプレイヤーに：15秒以内に捕まえないと彼の勝ち。",
       "mpPlayers": "{value}人",
       "mpLanes": "{value}レーン",
       "mpBots": "ほかのプレイヤーはボットです（オンラインは次の段階で）。",
@@ -4081,6 +4122,10 @@
       "systemPlayer": "System",
       "runnersLeft": "走行中：{value}",
       "youAreSystem": "捕まった！あなたはSystem：1位（★）にぶつかって順位を上げよう",
+      "caughtShort": "捕獲",
+      "caughtWait": "捕まった！ランナーが1人になるとSystemプレイヤーになる",
+      "lastStand": "1位を捕まえろ：{value}秒",
+      "escaped": "逃げ切り！",
       "findCar": "車を盗んで（横に触れる）最後まで乗り続けよう",
       "go": "GO!",
       "results": "順位",

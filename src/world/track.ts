@@ -6,7 +6,8 @@ import { PACING, type ControlKind } from '../config/pacing';
 import { TRACK } from '../config/track';
 import { nextRandom, type RngState } from '../core/rng';
 import { speedAt } from '../core/speed';
-import { fillGap, recyclePickups, type Pickup } from '../pickups/pickups';
+import { fillBandGap, throughTrails } from '../pickups/coin-patterns';
+import { coinsOnObstacles, recyclePickups, type Pickup } from '../pickups/pickups';
 import { createControlHistory, pickControl, type ControlHistory } from './controls';
 import { freeCount, spawnEnemy, type Enemy } from './enemies';
 
@@ -29,6 +30,8 @@ export interface TrackState extends RngState {
   /** Free lane of each band (a band = LANES.band lanes; solo = one band). */
   freeLanes: number[];
   rows: number;
+  /** End of the last row built (where its longest object ends). */
+  prevRowEnd: number;
   /** Pacing (src/config/pacing.ts): seconds of intense action left before the next rest. */
   intenseLeft: number;
   /** Seconds from the current row to the deadline of the next control (wall, jump row, slide row, mixed row). */
@@ -56,7 +59,7 @@ export function createTrack(seed: number, enabled: boolean): TrackState {
   const start = LANES.start % LANES.band;
   // Different stream from the scenery so both can change independently.
   return {
-    rng: (seed ^ 0x9e3779b9) >>> 0, enabled, nextZ: TRACK.safeStart, freeLane: LANES.start, rows: 0,
+    rng: (seed ^ 0x9e3779b9) >>> 0, enabled, nextZ: TRACK.safeStart, freeLane: LANES.start, rows: 0, prevRowEnd: 0,
     freeLanes: Array.from({ length: bands }, (_, b) => b * LANES.band + start),
     intenseLeft: PACING.intenseTime, controlIn: PACING.forceMoveMax, lastWallLanes: Array.from({ length: bands }, () => -1),
     controls: 0, walls: 0, controlHistory: createControlHistory(), rests: 0,
@@ -286,8 +289,22 @@ export function generateRow(track: TrackState, pool: Obstacle[], enemies: Enemy[
     track.controlIn = PACING.forceMoveMax;
     track.rests += 1;
   }
-  // Coins and bonuses go in the free lane of the empty stretch up to the next row.
-  if (pickups) for (const lane of track.freeLanes) fillGap(track.loot, pickups, lane, z + rowLength, next);
+  // Coins and bonuses go in the free lane of the empty stretch up to the next row,
+  // and sometimes above what is jumped over / under what is slid under in this row.
+  // A few obstacles get a trail running through them (coins before, above / under, after).
+  if (pickups) {
+    track.freeLanes.forEach((lane, b) => {
+      const [first, end] = bandLanes(b);
+      fillBandGap(track.loot, pickups, lane, first, end, z + rowLength, next, speed);
+    });
+    const spots = pool.filter((o) => o.active && o.z === z).map((o) => {
+      const def = obstacleDef(o.kind);
+      return { lane: o.lane, z: o.z, avoid: def.avoid, top: def.top, bottom: def.bottom, length: def.length };
+    });
+    const through = throughTrails(track.loot, pickups, spots, track.prevRowEnd, next, speed);
+    coinsOnObstacles(track.loot, pickups, spots.filter((s) => !through.includes(s)));
+  }
+  track.prevRowEnd = z + rowLength;
   track.nextZ = next;
   track.rows += 1;
   return true;

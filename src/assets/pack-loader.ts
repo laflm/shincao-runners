@@ -10,7 +10,8 @@ export interface PackManifest {
   /** Theme color overrides: key of THEME.colors -> "#rrggbb". */
   palette?: Record<string, string>;
   /** Sprite overrides: catalog key -> PNG file (relative to pack.json). */
-  sprites?: Record<string, { file: string; frameWidth?: number; frameHeight?: number }>;
+  /** `columns`: frames per row when the frames are laid out on several rows (big 2K sheets); default: one strip. */
+  sprites?: Record<string, { file: string; frameWidth?: number; frameHeight?: number; columns?: number }>;
 }
 
 export interface PackReport {
@@ -68,17 +69,30 @@ export async function applySprites(manifest: PackManifest, baseUrl: string, stor
     try {
       const image = await loadImage(new URL(entry.file, baseUrl).href);
       const spec = spriteSpec(key);
-      const frameWidth = entry.frameWidth ?? Math.floor(image.naturalWidth / spec.frames);
-      const frameHeight = entry.frameHeight ?? image.naturalHeight;
-      const frames = Math.floor(image.naturalWidth / frameWidth);
-      if (frames < spec.frames) {
-        report.warnings.push(`sprite ${key}: ${frames} frame(s), ${spec.frames} expected`);
+      const layout = sheetLayout(image.naturalWidth, image.naturalHeight, spec.frames, entry);
+      if (typeof layout === 'string') {
+        report.warnings.push(`sprite ${key}: ${layout}`);
         return;
       }
-      store.set({ key, image, frameWidth, frameHeight, frames: spec.frames, origin: 'pack' });
+      store.set({ key, image, ...layout, frames: spec.frames, origin: 'pack' });
       report.sprites.push(key);
     } catch {
       report.warnings.push(`sprite ${key}: image not found (${entry.file})`);
     }
   }));
+}
+
+/**
+ * Frame size and frames per row of a pack picture. Without `columns`, the frames are one horizontal strip;
+ * with `columns`, they fill rows of `columns` frames (frame 0 top left). Returns a warning when frames are missing.
+ */
+export function sheetLayout(width: number, height: number, frames: number,
+  entry: { frameWidth?: number; frameHeight?: number; columns?: number }): { frameWidth: number; frameHeight: number; columns: number } | string {
+  const columns = Math.max(1, Math.min(frames, Math.floor(entry.columns ?? frames)));
+  const rows = Math.ceil(frames / columns);
+  const frameWidth = entry.frameWidth ?? Math.floor(width / columns);
+  const frameHeight = entry.frameHeight ?? Math.floor(height / rows);
+  if (frameWidth < 1 || frameHeight < 1) return 'empty picture';
+  const fit = Math.min(columns, Math.floor(width / frameWidth)) * Math.floor(height / frameHeight);
+  return fit < frames ? `${fit} frame(s), ${frames} expected` : { frameWidth, frameHeight, columns };
 }

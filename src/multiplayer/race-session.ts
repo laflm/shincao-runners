@@ -20,8 +20,8 @@ export class LocalInput implements InputSource {
   push(action: MoveAction): void { this.queue.push(action); }
   clear(): void { this.queue.length = 0; }
   take(_race: RaceState, player: RacePlayer): MoveAction[] {
-    // A System player only steers.
-    const actions = player.role === 'system' ? this.queue.filter((a) => a === 'left' || a === 'right') : this.queue.slice();
+    // System players and players out only steer.
+    const actions = player.role !== 'runner' ? this.queue.filter((a) => a === 'left' || a === 'right') : this.queue.slice();
     this.queue.length = 0;
     return actions;
   }

@@ -19,6 +19,32 @@ export function becomeSystem(race: RaceState, p: RacePlayer): void {
   s.pursuit.invulnerable = 0;
 }
 
+/**
+ * Shared System: a caught runner waits with the System (it carries him: same place on the road, no hits)
+ * until only one runner is left; then becomeSystem turns him into a System player.
+ */
+export function waitInSystem(race: RaceState, p: RacePlayer): void {
+  const s = p.state;
+  p.role = 'out';
+  s.distance = race.system.distance;
+  s.speed = race.system.speed;
+  Object.assign(s.car, { active: true, id: 'system', fuel: 0, maxFuel: 0, boost: 0 });
+  Object.assign(s.player, { y: 0, vy: 0, slide: 0, slideQueued: false, jumpBuffer: 0 });
+  s.pursuit.gauge = 0;
+}
+
+/** A player out rides with the System: he can only steer, his road keeps going (drawn on his screen). */
+export function stepWaiting(race: RaceState, p: RacePlayer, actions: readonly MoveAction[], dt: number): void {
+  const s = p.state;
+  for (const a of actions) if (a === 'left' || a === 'right') applyPlayerAction(s.player, a);
+  updatePlayer(s.player, dt);
+  s.speed = race.system.speed;
+  s.distance = Math.max(s.distance, race.system.distance);
+  updateTrack(s.track, s.obstacles, s.enemies, s.distance, s.pickups);
+  moveObstacles(s.obstacles, dt);
+  s.tick += 1;
+}
+
 /** Moves a System player: only left and right; faster than the leader while behind him. */
 export function stepSystemCar(race: RaceState, p: RacePlayer, actions: readonly MoveAction[], dt: number): void {
   const s = p.state;

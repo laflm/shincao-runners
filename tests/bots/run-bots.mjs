@@ -12,7 +12,7 @@ await mkdir(shots, { recursive: true });
 
 const { startServer } = await import('../../tools/static-server.mjs');
 // Test packs: a modified pack (fixture) and the exported default pack (GENESIS templates).
-const { server, url: origin } = await startServer(root, { '/testpack/': 'tests/bots/fixtures/testpack', '/defaultpack/': 'genesis/default-pack', '/genesis/': 'genesis', '/fixtures/': 'tests/bots/fixtures' });
+const { server, url: origin } = await startServer(root, { '/testpack/': 'tests/bots/fixtures/testpack', '/defaultpack/': 'genesis/default-pack', '/defaultpack2k/': 'genesis/default-pack-2k', '/genesis/': 'genesis', '/fixtures/': 'tests/bots/fixtures' });
 const base = `${origin}/?bot=1`;
 // Input tests use an empty road so that a crash cannot interrupt them.
 const INPUT = '&seed=2026&obstacles=0';
@@ -707,6 +707,11 @@ const waitFor = (page, expression, timeout) => page.waitForFunction(expression, 
   check('multiplayer: both run at the race pace (nobody far ahead without mistakes)', r1.players[0].state.distance > 50 && Math.abs(r1.players[0].state.distance - r1.players[1].state.distance) < 40,
     r1.players.map((p) => Math.round(p.state.distance)).join(' / '));
   check('multiplayer: HUD place and players board', (await page.textContent('.race-place')).startsWith('Place') && (await page.locator('.race-row').count()) === 2);
+  // One System for everybody: one pin per runner on the gauge, at his own gauge value.
+  const pins = await page.evaluate(() => [...document.querySelectorAll('.gauge-pin')].map((e) => ({ id: Number(e.dataset.player), left: parseFloat(e.style.left), me: e.classList.contains('me') })));
+  const raceNow = await race();
+  check('multiplayer: shared System gauge shows every runner (pins, mine highlighted)', pins.length === 2 && pins.some((p) => p.me && p.id === 0)
+    && pins.every((p) => Math.abs(p.left - raceNow.players[p.id].state.pursuit.gauge) < 6), JSON.stringify(pins));
   await page.screenshot({ path: `${shots}/28-race.png` });
   const stole = await waitFor(page, `window.__shincao.race().players.some((p) => p.state.car.active)`, 60000);
   const r2 = await race();
@@ -715,10 +720,14 @@ const waitFor = (page, expression, timeout) => page.waitForFunction(expression, 
   check('multiplayer: you caught = you become a System player (black and red car, wide view)', await waitFor(page, `window.__shincao.race().players[0].role === 'system'`, 120000)
     && (await page.textContent('.race-banner')).includes('System'));
   const r3 = await race();
+  check('multiplayer: 2 players, one left = the clock starts for the System player', r3.lastStand > 0 && await page.isVisible('.race-timer'), String(r3.lastStand));
   check('multiplayer: System car appears behind the leader, no chain attack button', r3.players[0].state.car.id === 'system' && r3.players[0].state.distance < r3.players[1].state.distance
     && await page.locator('button.attack').isHidden());
   await wait(page, 1000);
   await page.screenshot({ path: `${shots}/29-race-system.png` });
+  const ended = await waitFor(page, `window.__shincao.race().over`, 20000);
+  const r4 = await race();
+  check('multiplayer: the race ends at the latest 15 s after one runner is left', ended && (r4.timedOut || r4.caught.length === 2), `${r4.timedOut ? 'escaped' : 'caught'} at ${Math.round(r4.tick / 60)} s`);
   await context.close();
 }
 {
@@ -730,7 +739,7 @@ const waitFor = (page, expression, timeout) => page.waitForFunction(expression, 
   await page.tap('.race-start');
   const done = await waitFor(page, `window.__shincao.raceResultsOpen()`, 240000);
   const r = await page.evaluate(() => window.__shincao.race());
-  check('multiplayer (4 players, 12 lanes): race ends when the last runner is caught', done && r.over && r.caught.length === 4 && r.ranking.length === 4, `${Math.round(r.tick / 60)} s`);
+  check('multiplayer (4 players, 12 lanes): race ends when the last runner is caught or escapes in time', done && r.over && r.caught.length === (r.timedOut ? 3 : 4) && r.ranking.length === 4, `${Math.round(r.tick / 60)} s`);
   const rows = await page.locator('.race-result').count();
   const coins = (await page.evaluate(() => window.__shincao.profile())).coins;
   check('multiplayer: ranking screen with every player, coins of the race credited', rows === 4 && coins > 0 && (await page.textContent('.race-coins')).includes(String(coins)), `${coins} coins`);
@@ -778,6 +787,33 @@ const waitFor = (page, expression, timeout) => page.waitForFunction(expression, 
   check('genesis/default-content.json is up to date with the game', JSON.stringify(defaultOnDisk) === JSON.stringify(exported.content));
   check('adapter v3 describes the content pack (sections, enums, export paths)', onDisk.version === 3 && Object.keys(onDisk.content.sections).length >= 30
     && onDisk.content.enums.spriteKeys.length === onDisk.sprites.length && onDisk.exports.content.file === 'public/content/content.json');
+  await context.close();
+}
+{
+  // 2K: the 2K templates load as a pack, the character is composed at 2K, the canvas is drawn at up to 1440 × 2560.
+  const { context, page, errors } = await open({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 4 }, null, '&seed=2026&pack=/defaultpack2k/pack.json');
+  const { origins, report } = await page.evaluate(() => window.__shincao.assets());
+  check('2K templates load back: every sprite from the pack, no warning', Object.values(origins).every((o) => o === 'pack') && report.warnings.length === 0, report.warnings.join(' | '));
+  const sheet = await page.evaluate(() => window.__shincao.characterSheet());
+  check('2K: the character is composed at 2K, on several rows', sheet.frameHeight >= 800 && sheet.columns < 12 && sheet.frameWidth * sheet.columns <= 4096, JSON.stringify(sheet));
+  const pixel = await page.evaluate(() => window.__shincao.characterPixel(0, 48, 64));
+  check('2K: the composed character is drawn from the 2K pieces', pixel[3] === 255, pixel.join(','));
+  // The head is a tinted layer (skin): tinting must survive the 2K grid layout.
+  const head = await page.evaluate(() => window.__shincao.characterPixel(0, 48, 24));
+  check('2K: tinted layers (skin) are drawn too', head[3] === 255, head.join(','));
+  const canvas = await page.evaluate(() => { const c = document.getElementById('game'); return [c.width, c.height]; });
+  check('2K: a 4x screen is drawn at 2K real pixels, never more', canvas[0] <= 1440 && canvas[1] <= 2560 && canvas[0] >= 1400, canvas.join('x'));
+  await page.keyboard.press('z');
+  await wait(page, 2000);
+  check('2K: game runs, no console error', (await snap(page)).tick > 30 && errors.length === 0, errors.join(' | '));
+  await page.screenshot({ path: `${shots}/31-2k-pack.png` });
+  await context.close();
+}
+{
+  // An ordinary phone keeps its own density (390 × 844 at 3x → 1170 px wide).
+  const { context, page } = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 }, null);
+  const width = await page.evaluate(() => document.getElementById('game').width);
+  check('density: a 3x phone is drawn at its own density', width >= 1100 && width <= 1440, String(width));
   await context.close();
 }
 {

@@ -35,6 +35,8 @@ export interface RunRules {
   paceByTime: boolean;
   /** true = a stolen vehicle is kept until the end: no fuel, a hit slows instead of wrecking it. */
   keepVehicle: boolean;
+  /** true = one System shared by every runner of a race: the race sets the gauge from the distance to it (no solo catch). */
+  sharedSystem: boolean;
 }
 
 export interface RunStats {
@@ -74,6 +76,8 @@ export interface GameState {
   bonuses: BonusTimers;
   /** Seconds without new hits after the shield absorbed one (no stumble, unlike a real hit). */
   grace: number;
+  /** Seconds left of the slow-down after driving through an obstacle (VEHICLES.*.smashSlow). */
+  smashSlow: number;
   /** Guided first run, or null. */
   tutorial: TutorialState | null;
   /** Revives used in this run (src/run-flow/revive.ts). */
@@ -100,8 +104,8 @@ export function createState(seed: number, options: StateOptions = {}): GameState
     pursuit: createPursuit(),
     attack: createAttack(options.chain ?? CHAIN_SETTINGS.starter, options.chainLevel ?? 1),
     shots: createShotPool(), car: createVehicleState(options.vehicleLevels),
-    pickups: createPickupPool(bands), bonuses: createBonuses(), grace: 0, tutorial: tutorial ? createTutorial() : null, revives: 0,
-    rules: { paceByTime: false, keepVehicle: false, ...options.rules }, pace: 0,
+    pickups: createPickupPool(bands), bonuses: createBonuses(), grace: 0, smashSlow: 0, tutorial: tutorial ? createTutorial() : null, revives: 0,
+    rules: { paceByTime: false, keepVehicle: false, sharedSystem: false, ...options.rules }, pace: 0,
     stats: { attacks: 0, defeated: 0, destroyed: 0, smashed: 0, steals: 0, wrecks: 0, bumps: 0, sideHits: 0, coins: 0, bonuses: 0 },
     over: false, endCause: null,
   };

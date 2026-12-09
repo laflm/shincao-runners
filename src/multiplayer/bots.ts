@@ -37,6 +37,7 @@ export function botActions(race: RaceState, p: RacePlayer): MoveAction[] {
     const action = autopilot(p.state, BOTS.attacks, BOTS.steal, others);
     return action ? [action] : [];
   }
+  if (p.role === 'out') return []; // waiting with the System
   const target = leader(race);
   if (!target) return [];
   const gap = target.state.distance - p.state.distance;

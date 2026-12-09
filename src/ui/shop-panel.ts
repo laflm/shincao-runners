@@ -1,4 +1,5 @@
 import type { AssetStore } from '../assets/store';
+import { frameRect } from '../assets/resolution';
 import { CHAIN_IDS, chainDef, type ChainId } from '../config/chains';
 import { CHARACTER_SHEET, ITEMS, LAYERS, type ItemSlot } from '../config/character';
 import { SPECIAL_ITEMS, type SpecialItemId } from '../config/economy';
@@ -72,7 +73,7 @@ export function createShopPanel(root: HTMLElement, store: AssetStore, callbacks:
     c.height = size;
     const g = c.getContext('2d');
     if (!g) return;
-    let [sx, sy, sw, sh] = [frame * a.frameWidth, 0, a.frameWidth, a.frameHeight];
+    let [sx, sy, sw, sh] = frameRect(a, frame);
     if (crop) {
       const tmp = document.createElement('canvas');
       tmp.width = a.frameWidth;
@@ -80,7 +81,7 @@ export function createShopPanel(root: HTMLElement, store: AssetStore, callbacks:
       const tg = tmp.getContext('2d');
       tg?.drawImage(a.image, sx, sy, sw, sh, 0, 0, sw, sh);
       const box = tg ? visibleBox(tg.getImageData(0, 0, sw, sh)) : null;
-      if (box) [sx, sy, sw, sh] = [sx + box[0], box[1], box[2], box[3]];
+      if (box) [sx, sy, sw, sh] = [sx + box[0], sy + box[1], box[2], box[3]];
     }
     const scale = Math.min(size / sw, size / sh);
     g.drawImage(a.image, sx, sy, sw, sh, (size - sw * scale) / 2, (size - sh * scale) / 2, sw * scale, sh * scale);
